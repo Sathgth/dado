@@ -1,0 +1,4335 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PlaneX</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+   * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', sans-serif;
+    }
+ 
+
+    body {
+  display: flex;
+  height: 100vh;
+  background-image: url('img/temas/noite\ azul.png'); /* Caminho da imagem */
+  background-size: cover; /* Faz a imagem cobrir toda a tela */
+  background-position: center; /* Centraliza a imagem */
+  background-repeat: no-repeat; /* Evita repetição */
+  color: #fff;
+  overflow: hidden;
+  flex-direction: row;
+  transition: background-image 0.5s ease-in-out;
+}
+
+
+
+
+
+
+
+
+
+
+.mood-chart-card{
+  margin: 18px auto 0;
+  width: min(980px, 92%);
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 18px;
+  backdrop-filter: blur(10px);
+  padding: 16px 18px;
+  color: #e9eef6;
+  box-shadow: 0 6px 20px rgba(0,0,0,0.25) inset,
+              0 12px 34px rgba(0,0,0,0.18);
+}
+
+.mood-chart-header{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  margin-bottom:8px;
+}
+
+.mood-chart-header h3{
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing:.3px;
+}
+
+.mood-chart-filters .chip{
+  appearance: none;
+  border: 1px solid rgba(255,255,255,0.22);
+  background: rgba(255,255,255,0.08);
+  color:#e9eef6;
+  padding:8px 14px;
+  border-radius:16px;
+  font-size: 13px;
+  cursor:pointer;
+  transition: .2s ease;
+  margin-left:8px;
+}
+
+.mood-chart-filters .chip:hover{ transform: translateY(-1px); }
+.mood-chart-filters .chip.active{
+  background: linear-gradient(90deg,#4f7cff,#6b9bff);
+  border-color: transparent;
+  color: #0b1630;
+  font-weight: 600;
+}
+
+.mood-chart-body{
+  position: relative;
+  min-height: 160px;
+}
+
+.mood-chart-empty{
+  position:absolute;
+  inset:0;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  color:#cfd7e6;
+  font-size:14px;
+  opacity:.9;
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+:root{
+  --glass-bg: rgba(255,255,255,.06);
+  --glass-border: rgba(255,255,255,.18);
+  --glass-shadow: 0 20px 60px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.05);
+  --chip-bg: rgba(255,255,255,.08);
+  --chip-bg-active: rgba(72,118,255,.22);
+  --chip-text: #dfe7fb;
+}
+
+/* Painel “vidro” reutilizável para Tarefas e Gráfico */
+/* Container do bloco */
+.mood-block.box-translucido{
+  width: clamp(280px, 92vw, 660px);   /* mesma pegada do seu card */
+  margin: 0 auto;                     /* centraliza na página */
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* Cabeçalho: título + chips */
+.mood-header{
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.mood-header h3{
+  margin: 0;
+}
+.range-chips{
+  display: flex;
+  gap: 10px;
+  justify-content: center; /* centra quando quebrar linha */
+  flex-wrap: wrap;
+}
+
+/* Área do gráfico (quadrada e central) */
+.mood-chart-wrap{
+  position: relative;
+  width: min(520px, 90%);
+  aspect-ratio: 1 / 1;        /* mantém quadrado */
+  margin: 6px auto 0;         /* centraliza */
+}
+#moodChart{
+  width: 100% !important;
+  height: 100% !important;    /* deixa o canvas preencher a área */
+}
+
+/* Emoji central */
+.mood-center-emoji{
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%,-50%);
+  width: 26%;
+  max-width: 140px;
+  pointer-events: none;
+  filter: drop-shadow(0 6px 18px rgba(0,0,0,.35));
+}
+@keyframes pulse-emoji {
+  0%   { transform: translate(-50%,-50%) scale(1);   }
+  50%  { transform: translate(-50%,-50%) scale(1.06);}
+  100% { transform: translate(-50%,-50%) scale(1);   }
+}
+.mood-center-emoji.pulse{ animation: pulse-emoji 1.4s ease-in-out infinite; }
+
+/* Legenda centralizada, com grid fluida */
+.mood-legend{
+  display: grid;
+  grid-template-columns: repeat(2, minmax(120px, 1fr));
+  gap: 10px 18px;
+  align-items: center;
+  justify-items: start;
+  width: min(520px, 90%);
+  margin: 8px auto 0;
+}
+@media (min-width: 640px){
+  .mood-legend{ grid-template-columns: repeat(3, minmax(120px, 1fr)); }
+}
+.mood-legend .legend-item{
+  display: flex; align-items: center; gap: 10px;
+  font-size: 14px; color: #e5ecff;
+}
+.mood-legend .swatch{
+  width: 28px; height: 12px; border-radius: 4px;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.15);
+}
+
+/* Botão do PDF centralizado */
+#moodReportBtn{
+  display: block;
+  margin: 14px auto 4px;      /* centraliza */
+  padding: 10px 16px;
+  border-radius: 18px;
+  border: 1px solid rgba(255,255,255,.15);
+  background: rgba(255,255,255,.08);
+  color: #fff;
+  font-weight: 600;
+  backdrop-filter: blur(6px);
+  transition: transform .15s ease, background .2s ease, box-shadow .2s ease;
+}
+#moodReportBtn:hover{
+  transform: translateY(-1px);
+  background: rgba(255,255,255,.12);
+  box-shadow: 0 6px 18px rgba(0,0,0,.25);
+}
+
+/* Ajustes para telas bem pequenas */
+@media (max-width: 380px){
+  .mood-center-emoji{ width: 32%; }
+  .mood-legend{ grid-template-columns: 1fr 1fr; gap: 8px 12px; }
+}
+
+
+
+
+.mood-advice {
+  margin-top: 16px;
+  padding: 16px;
+}
+
+.advice-inner{
+  display:flex;
+  gap:16px;
+  align-items:center;
+}
+
+.advice-emoji{
+  width:84px; height:84px; flex:0 0 84px;
+  filter: drop-shadow(0 8px 20px rgba(0,0,0,.35));
+}
+
+.advice-texts h4{
+  margin:0 0 6px 0; color:#fff; font-size:1.1rem;
+}
+.advice-texts p{
+  margin:0; color:#cfd8e3; line-height:1.45;
+}
+.advice-meta{
+  margin-top:8px; color:#9fb1c7; font-size:.9rem;
+}
+.advice-actions{ margin-top:12px; display:flex; gap:8px; flex-wrap:wrap; }
+
+/* mobile */
+@media (max-width: 520px){
+  .advice-inner{ align-items:flex-start; }
+  .advice-emoji{ width:64px; height:64px; }
+}
+
+
+
+
+
+
+    .sidebar {
+      width: 70px;
+      background-color: rgba(255, 255, 255, 0.05);
+      backdrop-filter: blur(12px);
+      padding: 20px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transition: width 0.3s ease;
+      overflow-x: auto;
+      z-index: 1000;
+      border-right: 1px solid rgba(255,255,255,0.1);
+    }
+    .sidebar.expanded {
+      width: 220px;
+    }
+    .sidebar i {
+      margin: 20px 0;
+      font-size: 22px;
+      cursor: pointer;
+      color: #ffffffcc;
+      transition: color 0.3s;
+    }
+    .sidebar i:hover {
+      color: #ffffff;
+    }
+    .sidebar .label {
+      display: none;
+      margin-left: 12px;
+      font-size: 14px;
+    }
+    .sidebar.expanded .label {
+      display: inline;
+    }
+    .content {
+      flex: 1;
+      padding: 20px;
+      overflow-y: auto;
+      position: relative;
+    }
+    .floating-bar {
+  position: fixed;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  background-color: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(12px);
+  padding: 10px 25px;
+  border-radius: 25px;
+  z-index: 1000;
+  justify-content: space-between;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  flex-direction: row;
+  gap: 10px;
+}
+
+
+.floating-bar #greeting {
+  white-space: nowrap;
+  overflow: hidden;
+  
+  max-width: 160px;
+  display: inline-block;
+}
+
+
+    .floating-bar button {
+      margin-left: 15px;
+      background: rgba(255, 255, 255, 0.15);
+      border: none;
+      border-radius: 20px;
+      padding: 5px 12px;
+      color: white;
+      cursor: pointer;
+      font-weight: 500;
+      transition: background 0.3s;
+    }
+    .floating-bar button:hover {
+      background: rgba(255, 255, 255, 0.3);
+    }
+
+
+
+
+    .login-circle {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(255,255,255,0.15);
+  cursor: pointer;
+  transition: background 0.3s ease;
+}
+
+.login-circle:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.login-circle i {
+  color: white;
+  font-size: 16px;
+}
+
+
+.emoji-circle {
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  cursor: pointer;
+  box-shadow: 0 0 0 0 rgba(0, 0, 0, 0.2);
+  transition: background-color 0.3s ease, background 0.3s ease;
+}
+
+
+
+
+/* Barra de categoria no Home */
+
+.categorias-wrapper {
+  background: rgba(255, 255, 255, 0.05); /* translúcido */
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  padding: 12px;
+  border-radius: 12px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  white-space: nowrap;
+  max-width: 100%;
+  margin-top: 8px;
+}
+
+.categorias-scroll {
+  display: flex;
+  gap: 10px;
+  flex-wrap: nowrap;
+}
+
+.categoria-tag {
+  display: inline-block;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 16px;
+  padding: 6px 14px;
+  font-size: 14px;
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.categoria-tag:hover {
+  background: rgba(29, 28, 28, 0.2);
+}
+
+
+
+
+.editable.modo-edicao {
+  border: 1px solid #ffffff44;
+  padding: 4px 6px;
+  border-radius: 6px;
+  background-color: #ffffff08;
+}
+
+.botoes-modal {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+
+
+
+
+
+
+
+/* Ajusta o tamanho do emoji dentro do círculo */
+.emoji-circle img {
+  width: 32px;
+  height: 32px;
+  animation: pulse 1.5s infinite;
+}
+
+
+.emoji-circle {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: flex;
+ 
+
+}
+
+
+.emoji-circle:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+
+
+
+@keyframes pulse {
+  0% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.15); opacity: 0.85; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+
+
+
+
+
+
+
+
+ /* Fonte moderna (Inter) */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+
+.emoji-overlay,
+.modal-overlay,
+.theme-modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background: rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  display: none;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  z-index: 2000;
+  font-family: 'Inter', sans-serif;
+  transition: backdrop-filter 0.3s ease, background 0.3s ease;
+}
+
+.theme-modal {
+  background: rgba(129, 5, 5, 0.12);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-radius: 16px;
+  padding: 32px;
+  max-width: 500px;
+  width: 90%;
+  color: #fff;
+  text-align: center;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+.theme-modal h3 {
+  font-size: 1.4rem;
+  margin-bottom: 24px;
+}
+
+.theme-modal button {
+  background-color: rgba(194, 190, 190, 0.15);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 8px;
+  padding: 10px 20px;
+  margin: 0 10px;
+  color: #fff;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: background 0.3s ease, border 0.3s ease;
+}
+
+.theme-modal button:hover {
+  background-color: rgba(255, 255, 255, 0.3);
+  border-color: rgba(255, 255, 255, 0.4);
+}
+
+
+
+
+
+
+
+.emoji-title {
+  font-size: 24px;
+  font-weight: 600;
+  color: #ffffff;
+  margin-bottom: 20px;
+  text-align: center;
+  letter-spacing: 0.5px;
+  animation: fadeInUp 0.4s ease both;
+}
+
+.emoji-box {
+  background-color: rgba(255, 255, 255, 0.05);
+  padding: 15px 20px;
+  border-radius: 20px;
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+  justify-content: center;
+  box-shadow: 0 0 15px #ffffff4d;
+  max-width: 90%;
+}
+
+.emoji-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: #ffffff;
+  font-weight: 500;
+  font-family: 'Inter', sans-serif;
+  cursor: pointer;
+  transition: transform 0.2s, background-color 0.3s, border 0.3s;
+  padding: 10px;
+  border-radius: 12px;
+  animation: fadeInUp 0.6s ease both;
+  min-width: 60px;
+}
+
+.emoji-item img {
+  width: 70px;
+  height: 70px;
+  margin-bottom: 8px;
+}
+
+.emoji-item p {
+  font-size: 14px;
+  margin: 0;
+  letter-spacing: 0.3px;
+}
+
+.emoji-item:hover {
+  transform: scale(1.1);
+  background-color: rgba(255, 255, 255, 0.08);
+}
+
+.emoji-item.selected {
+  transform: scale(1.2);
+  border: 3px solid #ffffff;
+  border-radius: 15px;
+  padding: 10px;
+  background-color: rgba(255, 255, 255, 0.15);
+}
+
+.emoji-item:nth-child(1) { animation-delay: 0.1s; }
+.emoji-item:nth-child(2) { animation-delay: 0.2s; }
+.emoji-item:nth-child(3) { animation-delay: 0.3s; }
+.emoji-item:nth-child(4) { animation-delay: 0.4s; }
+.emoji-item:nth-child(5) { animation-delay: 0.5s; }
+
+@keyframes fadeInUp {
+  0% {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.emoji-single {
+  font-size: 64px;
+  animation: fadeOut 2s ease forwards;
+}
+
+
+
+
+/* usa sua .emoji-overlay existente (backdrop blur) */
+
+/* Overlay (você já tem um; mantém aqui só se quiser refinar) */
+.emoji-overlay{
+  position: fixed; inset: 0; z-index: 1200;
+  display: none; align-items: center; justify-content: center;
+  backdrop-filter: blur(14px);
+  background: radial-gradient(1200px 800px at 50% 20%, rgba(255,255,255,.06), rgba(0,0,0,.55) 60%);
+  padding: 24px;
+}
+
+
+
+
+
+
+
+
+/* Card */
+.humor-card {
+  margin-top: 24px;
+  padding: 20px;
+  border-radius: 20px;
+  background: rgba(255,255,255,0.06);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255,255,255,0.12);
+}
+
+/* Cabeçalho + filtros */
+.humor-card-head{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;
+}
+.humor-card-head h2{color:#fff;font-size:22px;margin:0}
+
+.humor-filters{display:flex;gap:10px;flex-wrap:wrap}
+.chip{
+  padding:8px 14px;border-radius:18px;border:1px solid rgba(255,255,255,0.18);
+  background: rgba(255,255,255,0.08); color:#e9eef7; cursor:pointer;
+  font-weight:600; transition:transform .15s, background .2s, border-color .2s;
+}
+.chip:hover{transform:translateY(-1px)}
+.chip.active{background: rgba(255,255,255,0.18); border-color: rgba(255,255,255,0.28)}
+
+/* Lista */
+.humor-list{display:flex;flex-direction:column;gap:14px}
+.humor-empty{color:#cfd6e6;opacity:.85;text-align:center;padding:28px 6px}
+
+/* Item */
+.humor-item{
+  position:relative; display:flex; align-items:center; justify-content:space-between;
+  padding:18px 18px; border-radius:12px;
+  background: linear-gradient(90deg, rgba(255,255,255,0.07), rgba(255,255,255,0.04));
+  border:1px solid rgba(255,255,255,0.12);
+  overflow:hidden;
+}
+
+/* Barrinha colorida à esquerda */
+.humor-item::before{
+  content:""; position:absolute; left:0; top:10px; bottom:10px; width:12px;
+  border-radius:8px; background: var(--bar,#888);
+  box-shadow: 0 0 14px rgba(0,0,0,.25) inset;
+}
+
+/* Nome do dia */
+.humor-day{color:#eaf0ff; font-size:24px; font-weight:700; padding-left:14px}
+
+/* Emoji à direita */
+.humor-emoji{
+  width:86px; height:86px; object-fit:contain; filter: drop-shadow(0 6px 14px rgba(0,0,0,.4));
+}
+
+/* Cores por emoção */
+.em-red   { --bar:#bd2d2d;}
+.em-blue  { --bar:#1f57d6;}
+.em-gray  { --bar:#7b8494;}
+.em-green { --bar:#29a164;}
+.em-gold  { --bar:#e8b21e;}
+
+
+
+
+
+
+
+
+/* Overlay com blur (fica DURANTE toda a sequência) */
+
+
+/* overlay por cima de tudo */
+.mood-overlay{
+  position:fixed; inset:0;
+  display:none; align-items:center; justify-content:center;
+  backdrop-filter: blur(8px);
+  background: rgba(0,0,0,0.28);
+  z-index: 9999;
+}
+
+/* banner empático com o personagem “saltando” */
+.mood-banner{
+  position:absolute;
+  left:50%; top:40%;
+  transform: translate(-50%,-50%) scale(0.98);
+  width:min(820px,92vw);
+  padding:26px 28px 26px 180px; /* espaço p/ personagem */
+  border-radius:18px;
+  background: rgba(20,20,26,0.55);
+  border:1px solid rgba(255,255,255,0.18);
+  box-shadow: 0 10px 60px rgba(0,0,0,0.45);
+  opacity:0; pointer-events:none;
+}
+
+/* personagem grande à esquerda, fora do card */
+.mood-hero{
+  position:absolute;
+  left: -20px; bottom:-18px;
+  width: 160px; height:auto;
+  filter: drop-shadow(0 14px 28px rgba(0,0,0,0.45));
+  transform: translateY(10px);
+}
+
+/* texto do banner */
+.mood-copy{
+  color:#fff;
+}
+.mood-copy h3{
+  font-size: clamp(18px,3.2vw,24px);
+  font-weight: 700;
+  margin:0 0 6px;
+}
+.mood-copy p{
+  margin:0; opacity:0.9;
+}
+
+/* modal de motivo (aparece depois) */
+.mood-reason{
+  width:min(740px,92vw);
+  margin-top: 22vh;
+  padding:20px;
+  border-radius:16px;
+  background: rgba(20,20,26,0.55);
+  border:1px solid rgba(255,255,255,0.18);
+  box-shadow: 0 10px 60px rgba(0,0,0,0.45);
+  opacity:0; transform: translateY(8px);
+  pointer-events:none;
+}
+.mood-reason.show{
+  animation: fadeUp .35s ease forwards;
+}
+#mood-textarea{
+  width:100%; resize: vertical; min-height:120px;
+  padding:12px 14px; margin-top:10px;
+  border-radius:12px; border:1px solid rgba(255,255,255,0.18);
+  background: rgba(255,255,255,0.06);
+  color:#fff; outline:none;
+}
+.mood-actions{
+  display:flex; gap:10px; justify-content:flex-end; margin-top:12px;
+}
+.btn{
+  border:none; border-radius:12px; padding:10px 16px;
+  font-weight:600; cursor:pointer;
+}
+.btn.primary{ background:#3b82f6; color:#fff; }
+.btn.ghost{ background: rgba(255,255,255,0.12); color:#fff; }
+
+/* estados do banner */
+.mood-banner.show{
+  animation: popIn .38s ease forwards;
+  pointer-events:auto;
+}
+.mood-banner.hide{
+  animation: fadeOut .28s ease forwards;
+}
+
+/* animações */
+@keyframes popIn{
+  from{ opacity:0; transform: translate(-50%,-50%) scale(.96);}
+  to  { opacity:1; transform: translate(-50%,-50%) scale(1);}
+}
+@keyframes fadeOut{
+  to{ opacity:0; transform: translate(-50%,-50%) scale(.98);}
+}
+@keyframes fadeUp{
+  to{ opacity:1; transform: translateY(0); pointer-events:auto;}
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+/*  Toast notification */
+.toast {
+  position: fixed;
+  bottom: 30px;
+  right: 30px;
+  background-color: #1e1e1e;
+  color: #fff;
+  padding: 14px 22px;
+  border-radius: 10px;
+  box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(30px);
+  transition: opacity 0.4s ease, transform 0.4s ease;
+  font-family: 'Inter', sans-serif;
+  font-size: 14px;
+  z-index: 3000;
+}
+
+.toast.show {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0);
+}
+
+/* ✅ Responsividade para telas menores */
+@media (max-width: 500px) {
+  .emoji-box {
+    gap: 15px;
+    padding: 15px;
+  }
+
+  .emoji-item img {
+    width: 50px;
+    height: 50px;
+  }
+
+  .emoji-title {
+    font-size: 20px;
+  }
+
+  .emoji-item p {
+    font-size: 12px;
+  }
+}
+
+
+
+    @keyframes fadeOut {
+      0% { opacity: 1; transform: scale(1); }
+      100% { opacity: 0; transform: scale(1.5); }
+    }
+    @media (max-width: 768px) {
+      body {
+        flex-direction: column;
+      }
+      .sidebar {
+        flex-direction: row;
+        width: 100%;
+        height: 60px;
+        overflow-x: auto;
+        border-bottom: 1px solid rgba(255,255,255,0.1);
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        z-index: 1001;
+        justify-content: space-around;
+      }
+      .sidebar.expanded {
+        height: 60px;
+        width: 100%;
+      }
+      .content {
+        margin-bottom: 70px;
+      }
+      .sidebar .fa-bars {
+        display: none;
+      }
+    }
+/* ======= CALENDÁRIO PRINCIPAL ======= */
+#dashboard-calendar {
+  margin-top: 30px;
+  padding: 25px;
+  border-radius: 20px;
+  background-color: rgba(118, 116, 116, 0.064);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #fff;
+  transition: all 0.3s ease;
+  max-width: 1200px;
+  margin-inline: auto;
+}
+
+
+@media (min-width: 1000px) {
+  #calendar td,
+  #calendar th {
+    padding: 40px;
+    font-size: 18px;
+    height: 80px;
+    width: 80px;
+  }
+}
+
+
+
+
+
+/* ======= CABEÇALHO DO CALENDÁRIO ======= */
+
+
+.data-selecionada {
+  color: white;
+  font-size: 1rem;
+  margin-bottom: 8px;
+  text-align: left;
+  padding-left: 10px;
+}
+
+
+
+.calendar-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 1.3rem;
+  margin-bottom: 10px;
+}
+
+.calendar-header button {
+  background: none;
+  border: none;
+  font-size: 1.5rem;
+  color: white;
+  cursor: pointer;
+  transition: transform 0.2s;
+}
+.calendar-header button:hover {
+  transform: scale(1.1);
+}
+
+/* ======= TABELA DO CALENDÁRIO ======= */
+#calendar {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 14px;
+}
+
+#calendar th,
+#calendar td {
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  padding: 20px;
+  text-align: center;
+  border-radius: 8px;
+  transition: background 0.3s;
+  color: #fff;
+}
+
+#calendar th {
+  background-color: rgba(255, 255, 255, 0.1);
+  font-weight: 600;
+  font-size: 14px;
+}
+
+#calendar td:hover {
+  background: rgba(255, 255, 255, 0.1);
+  cursor: pointer;
+}
+
+/* ======= DESTAQUES ======= */
+.today {
+  background: #3498db;
+  font-weight: bold;
+  color: white;
+}
+
+td.active {
+  background-color: #4caf50;
+  color: white;
+  border-radius: 50%;
+}
+
+td.today {
+  border: 2px solid #2196f3;
+  border-radius: 50%;
+}
+
+
+/* ======= RESPONSIVO ======= */
+@media (max-width: 600px) {
+  #dashboard-calendar {
+    padding: 12px;
+    border-radius: 15px;
+  }
+
+  #calendar {
+    font-size: 12px;
+  }
+
+  #calendar td {
+    height: 90px;
+    width: 90px;
+    padding: 8px;
+    vertical-align: top;
+    text-align: left;
+    font-weight: 500;
+    position: relative;
+  }
+
+  
+
+
+  #calendar th {
+    padding: 12px;
+    font-size: 12px;
+  }
+
+  #calendar td {
+    height: 40px;
+  }
+}
+
+
+
+
+
+#calendar-notes {
+  margin-top: 25px;
+  padding: 20px;
+  border-radius: 15px;
+  background-color: rgba(255, 255, 255, 0.05); /* fundo semitransparente */
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: white;
+  font-size: 1rem;
+  transition: all 0.3s ease;
+  text-align: center;
+}
+
+#calendar-notes h3 {
+  margin-top: 0;
+  margin-bottom: 5px;
+  font-size: 1.2rem;
+  font-weight: bold;
+  color: #ffffff;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+#calendar-notes p {
+  margin-bottom: 15px;
+  font-size: 0.95rem;
+  color: #dddddd;
+}
+
+
+.calendario-dia.com-tarefa {
+  position: relative;
+  border: 2px solid #00c3ff; /* cor suave, pode variar por categoria */
+  border-radius: 10px;
+  box-shadow: 0 0 10px #00c3ff40; /* brilho leve */
+}
+
+
+
+
+
+
+
+.task-item {
+  background: linear-gradient(to right, var(--task-color), rgba(255, 255, 255, 0.05));
+  border-left: 5px solid var(--task-color);
+  padding: 12px 16px;
+  border-radius: 12px;
+  margin-bottom: 10px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: #fff;
+  font-weight: 500;
+  box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+  transition: transform 0.2s ease;
+}
+
+.task-item:hover {
+  transform: scale(1.01);
+}
+
+.task-item span {
+  font-size: 15px;
+  word-break: break-word;
+}
+
+/* Container dos botões */
+.task-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+/* Botões base */
+.task-item .delete-btn,
+.task-item .edit-btn {
+  background: transparent;
+  border: none;
+  color: #fff;
+  cursor: pointer;
+  transition: transform 0.2s ease, color 0.2s ease;
+}
+
+/* Hover dos botões */
+.task-item .delete-btn:hover {
+  transform: scale(1.2);
+  color: #ff4d4d;
+}
+
+.task-item .edit-btn:hover {
+  transform: scale(1.2);
+  color: #4dd0e1;
+}
+
+/* Ícones */
+.task-item .delete-btn svg,
+.task-item .edit-btn svg {
+  width: 20px;
+  height: 20px;
+}
+
+
+.task-categoria {
+  background-color: rgba(255, 255, 255, 0.9);
+  color: #333;
+  font-size: 12px;
+  padding: 4px 10px;
+  border-radius: 20px;
+  margin-left: 30px;
+  font-weight: 500;
+}
+
+
+/* MODAL PARA MAIS DADOS DA TEREFA */
+
+.modal-blur {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+}
+
+.visualizar-card {
+  background: rgba(30, 30, 30, 0.25);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 12px;
+  padding: 20px;
+  width: 320px;
+  color: #fff;
+  font-family: "Segoe UI", sans-serif;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+
+.campo-tarefa label {
+  font-size: 13px;
+  color: #aaa;
+  display: block;
+  margin-bottom: 2px;
+}
+
+.editable {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 6px;
+  padding: 6px 8px;
+  font-size: 14px;
+  color: #fff;
+  outline: none;
+  cursor: text;
+}
+
+.visualizar-card button {
+  background: rgba(255, 255, 255, 0.1);
+  color: white;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 8px;
+  padding: 10px;
+  cursor: pointer;
+  font-weight: bold;
+  transition: 0.3s ease;
+}
+
+.visualizar-card button:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+
+
+
+/* TEMAS */
+    
+.theme-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  padding: 10px 0;
+}
+
+.theme-grid img {
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+  cursor: pointer;
+  object-fit: cover;
+  transition: transform 0.3s ease;
+}
+
+.theme-grid img:hover {
+  transform: scale(1.05);
+}
+
+.theme-carousel {
+  display: none;
+  overflow-x: auto;
+  white-space: nowrap;
+  gap: 12px;
+  padding: 10px 0;
+  scroll-snap-type: x mandatory;
+}
+
+.theme-carousel img {
+  display: inline-block;
+  width: 135px;
+  aspect-ratio: 9 / 16;
+  border-radius: 12px;
+  object-fit: cover;
+  object-position: center;
+  margin-right: 10px;
+  scroll-snap-align: center;
+  cursor: pointer;
+  transition: transform 0.3s ease;
+}
+
+.theme-carousel img:hover {
+  transform: scale(1.05);
+}
+
+/* Responsivo */
+@media (max-width: 900px) {
+  .theme-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .theme-grid {
+    display: none;
+  }
+  .theme-carousel {
+    display: flex;
+  }
+}
+
+
+
+
+   
+.add-btn {
+  position: fixed;
+  bottom: 40px;
+  left: 0%;
+  width: 90px;
+  height: 90px;
+  transform: translateX(-50%);
+  background: rgba(255, 255, 255, 0.05);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: white;
+  font-size: 30px;
+  border-radius: 50%;
+  padding: 12px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  cursor: pointer;
+  z-index: 3000;
+  transition: all 0.3s ease;
+}
+.add-btn:hover {
+  background-color: #5b538b;
+  backdrop-filter: blur(12px); 
+}
+@media (max-width: 768px) {
+  .add-btn {
+    position: fixed;
+    bottom: 90px;
+    left: 90%;
+    transform: translateX(-50%);
+    width: 70px;
+    height: 70px;
+    border-radius: 50%;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    background: rgba(16, 15, 15, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    color: #fff;
+    font-size: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+    z-index: 100;
+    cursor: pointer;
+    transition: all 0.3s ease;
+  }
+}
+
+
+/* Camada de fundo desfocado */
+#overlay {
+  position: fixed;
+  inset: 0;
+  backdrop-filter: blur(24px);
+  background: rgba(0, 0, 0, 0.3);
+  z-index: 9998; /* maior que tudo exceto o modal */
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.3s ease;
+}
+
+#overlay.show {
+  opacity: 1;
+  visibility: visible;
+}
+
+/* Modal de adicionar tarefa */
+.task-modal {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) scale(0.95);
+  width: 90%;
+  max-width: 320px;
+  max-height: 90%;
+  background: rgba(12, 11, 11, 0.3);
+  backdrop-filter: blur(15px);
+  -webkit-backdrop-filter: blur(15px);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+  z-index: 9999; /* acima da overlay */
+  padding: 20px;
+  border-radius: 20px;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+.task-modal.open {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, -50%) scale(1);
+  pointer-events: auto;
+}
+
+
+
+
+#notification-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.2);
+  backdrop-filter: blur(5px);
+  z-index: 9998;
+}
+
+#emoji-notification {
+  display: none;
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: rgba(255, 255, 255, 0.05);
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  backdrop-filter: blur(15px);
+  padding: 25px;
+  border-radius: 18px;
+  color: white;
+  text-align: center;
+  z-index: 9999;
+  box-shadow: 0 0 30px rgba(0, 0, 0, 0.4);
+  animation: fadeIn 0.3s ease;
+}
+
+#emoji-notification img {
+  width: 100px;
+  margin-bottom: 12px;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -60%);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%);
+  }
+}
+
+
+#task-notification {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: rgba(0, 0, 0, 0.8);
+  color: white;
+  padding: 20px 30px;
+  border-radius: 10px;
+  font-size: 1.2rem;
+  z-index: 9999;
+  display: none;
+  backdrop-filter: blur(5px);
+  box-shadow: 0 0 10px rgba(0,0,0,0.3);
+}
+
+
+@keyframes fadeInOut {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -60%);
+  }
+  20% {
+    opacity: 1;
+    transform: translate(-50%, -50%);
+  }
+  80% {
+    opacity: 1;
+    transform: translate(-50%, -50%);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -60%);
+  }
+}
+
+
+
+
+/* Ajuste para telas pequenas */
+@media (max-width: 600px) {
+  .task-modal {
+    top: 40%;
+    transform: translate(-50%, -40%);
+  }
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.modal-body {
+  flex-grow: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.modal-body input,
+.modal-body textarea {
+  width: 100%;
+  padding: 8px;
+  font-size: 14px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+}
+
+.modal-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.category-btn {
+  background-color: #ccc;
+  padding: 6px 12px;
+  border-radius: 6px;
+  border: none;
+  cursor: pointer;
+  font-weight: bold;
+  width: 100%;
+}
+
+/*  Alinha os ícones em linha */
+.icon-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+/* Alinhamento interno de cada ícone */
+.icon-slot {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex: 1;
+}
+
+/* Estilo visual dos ícones */
+.icon-slot img {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  padding: 8px;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+
+.send-icon img {
+  width: 80px;
+  height: 80px;
+  padding: 10px;
+}
+
+
+
+
+.icon-slot img:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+
+.perfil-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 30px;
+  padding: 30px 20px;
+}
+
+.card-perfil {
+  position: relative;
+  background: rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(10px);
+  border-radius: 20px;
+  padding: 40px 20px 30px;
+  width: 100%;
+  max-width: 350px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+  color: white;
+  text-align: center;
+}
+
+.foto-perfil {
+  position: absolute;
+  top: -50px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.foto-perfil img {
+  width: 100px;
+  height: 100px;
+  object-fit: cover;
+  border-radius: 50%;
+  border: 3px solid white;
+}
+
+.nome-perfil {
+  margin-top: 60px;
+  font-size: 20px;
+  font-weight: bold;
+}
+
+.card-perfil label {
+  display: block;
+  text-align: left;
+  margin-top: 20px;
+  font-size: 13px;
+  opacity: 0.8;
+}
+
+.card-perfil input {
+  width: 100%;
+  padding: 10px;
+  margin-top: 5px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.1);
+  color: white;
+  font-size: 14px;
+}
+
+.botao-editar {
+  margin-top: 25px;
+  padding: 10px 25px;
+  background: linear-gradient(45deg, #3b82f6, #6366f1);
+  color: white;
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+  font-weight: bold;
+  transition: 0.3s;
+}
+
+.botao-editar:hover {
+  transform: scale(1.05);
+}
+
+
+/* container abaixo do perfil */
+/* Card translúcido */
+.humor-card {
+  margin-top: 18px;
+  padding: 20px;
+  border-radius: 16px;
+  background: rgba(255,255,255,0.06);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255,255,255,0.12);
+}
+
+/* Cabeçalho e chips */
+.humor-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.humor-card-header h2 {
+  color: #fff;
+  font-size: 22px;
+  font-weight: 700;
+  margin: 0;
+}
+
+.chips { display: flex; gap: 10px; flex-wrap: wrap; }
+.chip {
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255,255,255,0.18);
+  background: rgba(255,255,255,0.08);
+  color: #eaeaea;
+  cursor: pointer;
+  font-weight: 600;
+  transition: transform .15s ease, background .15s ease, border-color .15s ease;
+}
+.chip:hover { transform: translateY(-1px); }
+.chip.active {
+  background: linear-gradient(135deg, #627EEA22, #ffffff18);
+  border-color: rgba(255,255,255,0.28);
+}
+
+/* Resumo (grade de cards) */
+.hist-resumo {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(110px, 1fr));
+  gap: 10px;
+  margin-top: 8px;
+}
+@media (max-width: 920px) { .hist-resumo { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 540px) { .hist-resumo { grid-template-columns: repeat(2, 1fr); } }
+
+.hist-card {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.12);
+  color: #eaeaea;
+}
+.hist-card img { width: 28px; height: 28px; }
+.hist-card .count { font-size: 18px; font-weight: 700; line-height: 1; }
+.hist-card .label { font-size: 12px; opacity: .85; }
+
+/* Lista (timeline) */
+.hist-lista { margin-top: 14px; }
+.hist-empty, .hist-error {
+  text-align: center;
+  color: #cbd5e1;
+  padding: 20px 10px;
+}
+.hist-item {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 10px;
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+}
+.hist-bullet {
+  width: 34px; height: 34px;
+  display: grid; place-items: center;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.10);
+}
+.hist-bullet img { width: 22px; height: 22px; display: block; }
+
+/* pulso opcional p/ emoções críticas */
+@keyframes pulse {
+  0% { box-shadow: 0 0 0 0 currentColor; }
+  70% { box-shadow: 0 0 0 8px transparent; }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+.hist-bullet.pulse { animation: pulse 1.6s infinite; }
+
+.hist-main { min-width: 0; }
+.hist-top { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.hist-tag {
+  font-size: 12px; color: #e5e7eb; background: rgba(255,255,255,0.08);
+  border: 1px solid rgba(255,255,255,0.12);
+  padding: 4px 8px; border-radius: 999px;
+}
+.hist-reason {
+  color: #cbd5e1; font-size: 14px; line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.hist-when { color: #9aa3af; font-size: 12px; white-space: nowrap; }
+
+
+
+
+/*MODAL DE HORARIO DAS TAREFAS*/
+
+
+.relogio-modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  backdrop-filter: blur(15px);
+  background: rgba(0, 0, 0, 0.4);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+
+
+  
+}
+
+
+.relogio-conteudo {
+  
+  padding: 30px;
+  border-radius: 12px;
+  color: white;
+  text-align: center;
+  width: 90%;
+  max-width: 300px;
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  backdrop-filter: blur(15px);
+  box-shadow: 0 0 30px rgba(0, 0, 0, 0.4);
+  
+}
+
+.relogio-conteudo h3 {
+  margin-bottom: 15px;
+}
+
+.relogio-conteudo input[type="time"] {
+  width: 100%;
+  padding: 10px;
+  font-size: 16px;
+  border-radius: 6px;
+  border: none;
+  margin-bottom: 20px;
+}
+
+.botoes-relogio {
+  display: flex;
+  justify-content: space-between;
+}
+
+.botoes-relogio button {
+  flex: 1;
+  margin: 0 5px;
+  padding: 10px;
+  border: none;
+  border-radius: 8px;
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  backdrop-filter: blur(15px);
+  box-shadow: 0 0 30px rgba(0, 0, 0, 0.4);
+  background-color: #4f50518d;
+  color: white;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.botoes-relogio button:hover {
+  background-color: #2563eb;
+}
+
+
+
+
+
+
+
+
+
+/*Paletas de cores*/
+
+.modal-camada {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  backdrop-filter: blur(15px);
+  background: rgba(0, 0, 0, 0.4);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999; /* bem alto para cobrir tudo */
+
+  
+}
+
+.color-picker-modal {
+  
+  padding: 20px;
+  border-radius: 16px;
+  color: white;
+  text-align: center;
+  max-width: 320px;
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  backdrop-filter: blur(15px);
+  box-shadow: 0 0 30px rgba(0, 0, 0, 0.4);
+  width: 90%;
+  z-index: 10000; /* maior que o overlay */
+
+}
+
+.color-scroll {
+  display: flex;
+  overflow-x: auto;
+  gap: 10px;
+  padding: 10px 0;
+}
+
+.color-scroll::-webkit-scrollbar {
+  height: 6px;
+}
+.color-scroll::-webkit-scrollbar-thumb {
+  background: #000000;
+  border-radius: 5px;
+}
+
+.color-box {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: transform 0.2s;
+}
+.color-box:hover {
+  transform: scale(1.1);
+}
+
+/*Categoria*/
+.categoria-modal {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(6px);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 10;
+}
+
+.categoria-box {
+  background: rgba(255, 255, 255, 0.15);
+  padding: 20px;
+  border-radius: 12px;
+  text-align: center;
+  backdrop-filter: blur(12px);
+}
+
+.lista-categorias button {
+  display: block;
+  width: 100%;
+  margin: 6px 0;
+  padding: 10px;
+  background: #bbb;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+#add-category-btn {
+  position: absolute;
+  bottom: -20px;
+  left: 50%;
+  transform: translateX(-50%);
+  background-color: #6c5ce7;
+  color: white;
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+  font-size: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  cursor: pointer;
+  z-index: 1000;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+}
+
+.salvar-btn {
+  margin-top: 15px;
+  background: #444;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  padding: 8px 16px;
+  cursor: pointer;
+}
+
+#categoria-selecionada {
+  margin: 10px auto;
+  background: #bbb;
+  padding: 8px 20px;
+  border-radius: 8px;
+  cursor: pointer;
+  width: fit-content;
+  font-weight: bold;
+}
+
+
+
+
+
+/*Perfil do usuario*/
+
+/* ---------- GERAL ---------- */
+
+
+
+/* Container central flexível */
+.container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 40px 20px;
+}
+
+/* ---------- PERFIL ---------- */
+
+.container-perfil.vidro-translucido {
+  background: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-radius: 20px;
+  padding: 20px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin-bottom: 40px;
+}
+
+/* Imagem do perfil */
+.imagem-perfil {
+  width: 100px;
+  height: 100px;
+  object-fit: cover;
+  border-radius: 50%;
+  border: 2px solid white;
+}
+
+/* Informações do perfil */
+.info-perfil label {
+  font-weight: bold;
+  display: block;
+  margin-top: 10px;
+}
+
+.info-perfil p {
+  margin: 2px 0 10px;
+}
+
+/* Botão editar perfil */
+.botao-editar {
+  margin-left: auto;
+  padding: 10px 20px;
+  background-color: rgba(255, 255, 255, 0.2);
+  color: white;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  backdrop-filter: blur(4px);
+  transition: background 0.3s ease;
+}
+
+.botao-editar:hover {
+  background-color: rgba(255, 255, 255, 0.35);
+}
+
+/* ---------- HISTÓRICO DE EMOJIS ---------- */
+
+.historico-emojis {
+  display: flex;
+  justify-content: center;
+  gap: 30px;
+  flex-wrap: wrap;
+}
+
+/* Cartão com vidro e animação */
+.item-historico.botao-modal {
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 20px;
+  padding: 16px;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  flex: 1 1 150px;
+  max-width: 300px;
+  min-width: 140px;
+  text-align: center;
+}
+
+.item-historico.botao-modal:hover {
+  transform: scale(1.05);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+}
+
+.titulo-historico {
+  margin-bottom: 12px;
+  color: white;
+  font-size: 14px;
+}
+
+.caixa-historico {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 20px;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 6px 15px rgba(0, 0, 0, 0.5);
+  background-color: rgba(0, 0, 0, 0.15);
+}
+
+.vidro-fosco {
+  position: absolute;
+  inset: 0;
+  background-color: rgba(17, 34, 68, 0.4);
+  backdrop-filter: blur(12px);
+  border-radius: 20px;
+  z-index: 1;
+}
+
+.caixa-historico img {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 85%;
+  height: 85%;
+  object-fit: contain;
+  transform: translate(-50%, -50%);
+  z-index: 2;
+}
+
+/* ---------- MODAIS ---------- */
+
+.modal {
+  display: none;
+  position: fixed;
+  z-index: 1000;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  backdrop-filter: blur(5px);
+  background-color: rgba(0, 0, 0, 0.4);
+  justify-content: center;
+  align-items: center;
+}
+
+.modal-conteudo {
+  background: rgba(255, 255, 255, 0.85);
+  border-radius: 12px;
+  padding: 30px;
+  text-align: center;
+  max-width: 400px;
+  width: 90%;
+  box-shadow: 0 0 20px rgba(0, 0, 0, 0.2);
+  position: relative;
+  color: #111;
+}
+
+.fechar {
+  position: absolute;
+  top: 10px;
+  right: 15px;
+  font-size: 28px;
+  cursor: pointer;
+  color: #333;
+}
+
+.fechar:hover {
+  color: red;
+}
+
+.modal-conteudo input,
+.modal-conteudo button {
+  display: block;
+  width: 100%;
+  margin: 10px 0;
+  padding: 10px;
+  border-radius: 6px;
+  border: none;
+}
+
+/* ---------- RESPONSIVIDADE ---------- */
+
+@media (min-width: 992px) {
+  .container-perfil.vidro-translucido {
+    flex: 1 1 100%;
+    max-width: 100%;
+    padding: 40px;
+    gap: 40px;
+  }
+
+  .imagem-perfil {
+    width: 130px;
+    height: 130px;
+  }
+
+  .info-perfil label {
+    font-size: 18px;
+  }
+
+  .info-perfil p {
+    font-size: 16px;
+  }
+
+  .botao-editar {
+    font-size: 16px;
+    padding: 12px 30px;
+  }
+
+  .historico-emojis {
+    gap: 50px;
+    margin-top: 60px;
+  }
+
+  .item-historico.botao-modal {
+    min-width: 200px;
+    max-width: 300px;
+  }
+
+  .titulo-historico {
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 500px) {
+  .botao-editar {
+    width: 100%;
+    margin-top: 10px;
+  }
+
+  .imagem-perfil {
+    margin: 0 auto;
+  }
+
+  .container-perfil.vidro-translucido {
+    flex-direction: column;
+    align-items: center;
+  }
+}
+
+
+container-principal {
+  margin: 60px auto 20px;
+  padding: 40px 30px;
+  padding-top: 180px;
+  background: rgba(0, 20, 50, 0.4);
+  border-radius: 25px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+  backdrop-filter: blur(12px);
+  text-align: center;
+  max-width: 700px;
+  width: 90%;
+}
+
+/* Título principal */
+.container-principal h2 {
+  font-size: 28px;
+  margin-bottom: 30px;
+  color: #ffffff;
+}
+
+/* Reunião ou aviso */
+.tarefa {
+  backdrop-filter: blur(8px); 
+  padding: 20px;
+  border-radius: 15px;
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  font-size: 18px;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+}
+
+/* Ícone da tarefa */
+.tarefa .icone {
+  font-size: 22px;
+  color: #ff4d4d;
+}
+
+/* Mensagem sem tarefas */
+.sem-tarefas {
+  font-style: italic;
+  color: #ccc;
+  font-size: 17px;
+  margin-top: 20px;
+}
+
+/* Contêiner dos status */
+.status-container {
+  display: flex;
+  justify-content: center;
+  gap: 30px;
+  margin-top: 40px;
+}
+
+/* Blocos de status (concluídos/pendentes) */
+.status-box {
+  flex: 1;
+  max-width: 180px;
+  min-height: 120px;
+  padding: 20px;
+  border-radius: 20px;
+  text-align: center;
+  font-weight: bold;
+  font-size: 16px;
+  box-shadow: 0 0 15px rgba(0,0,0,0.3);
+  transition: transform 0.3s ease;
+}
+
+/* Animação ao passar o mouse */
+.status-box:hover {
+  transform: scale(1.05);
+}
+
+/* Estilos específicos */
+.status-concluido {
+  border: 2px solid #1eff8b;
+  color: #1eff8b;
+  backdrop-filter: blur(8px); 
+}
+
+.status-pendente {
+  border: 2px solid #ff4d4d;
+  color: #ff4d4d;
+  backdrop-filter: blur(8px); 
+}
+
+/* Números dentro dos status */
+.status-box .numero {
+  font-size: 28px;
+  margin-top: 10px;
+}
+
+#home {
+  padding-top: 80px;
+}
+
+
+.box-translucido {
+  background: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  padding: 16px;
+  width: 100%;
+  max-width: 800px;
+  margin: 0 auto;
+}
+
+
+
+
+
+.sem-tarefas {
+  color: #fff;
+  text-align: center;
+  font-size: 1.1rem;
+  margin: 0;
+}
+
+
+
+
+/* Fundo desfocado */
+.alert-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  backdrop-filter: blur(20px);
+  background: rgba(0, 0, 0, 0.4);
+  z-index: 3000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Caixa da mensagem */
+.alert-dia {
+
+  border-radius: 16px;
+  padding: 20px;
+  text-align: center;
+  color: white;
+  animation: fadeInScale 0.3s ease;
+}
+
+.alert-dia img {
+  width: 120px;
+  margin-bottom: 10px;
+}
+
+/* Animação suave */
+@keyframes fadeInScale {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+/* Estilo do número do dia no calendário */
+.day-number {
+  display: block;
+  text-align: center;
+  font-weight: 500;
+  margin-bottom: 2px;
+  color: #fff;
+}
+
+/* Indicador visual de tarefa */
+.tarefa-indicador {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin: 0 auto;
+  background-color: var(--cor-indicador, #FF4C4C);
+  box-shadow: 0 0 6px var(--cor-indicador, #FF4C4C);
+  animation: pulsar 1.2s ease-in-out infinite;
+}
+
+
+
+
+
+  </style>
+</head>
+<body>
+  <div class="sidebar" id="sidebar">
+    <i class="fas fa-bars" onclick="toggleMenu()"></i>
+    <i class="fas fa-home" onclick="showContent('home')"><span class="label">Início</span></i>
+    <i class="fas fa-user" onclick="showContent('profile')"><span class="label">Perfil</span></i>
+    <i class="fas fa-calendar" onclick="showContent('dashboard')"><span class="label">Calendário</span></i>
+    <i class="fas fa-image" onclick="showContent('temas')"><span class="label">Temas</span></i>
+  </div>
+
+  <div class="content">
+ 
+    
+
+    <div id="home"> <h1></h1> 
+      
+      <div class="floating-bar">
+        <div class="login-circle">
+          <a href="login.html">
+            <i class="fas fa-user"></i>
+          </a>
+        </div>
+
+        
+        <span id="greeting">Bom dia, ........!Vamos ser produtivo?</span>
+        
+        <div id="emojiReactionContainer">
+          <button onclick="showEmojis()" id="reactionBtn">Reagir</button>
+        </div>
+
+
+
+        
+      </div>
+      
+      
+<div class="home-header">
+  <h3 style="color: white;">Categorias</h3>
+  <div class="categorias-wrapper">
+    <div id="categorias-home" class="categorias-scroll"></div>
+  </div>
+</div>
+
+
+ <div class="container-principal">
+  <h2></h2>
+ 
+
+<div class="tarefas-container box-translucido">
+  <p class="sem-tarefas">No momento você não possui tarefas ☹️</p>
+</div>
+
+
+
+
+
+
+</div>
+
+<!-- Card: Gráfico de Humores -->
+<div class="mood-block box-translucido">
+  <div class="mood-header">
+    <h3>Humores recentes</h3>
+
+    <div class="range-chips" id="moodRange">
+      <button class="chip active" data-range="7">7 dias</button>
+      <button class="chip" data-range="30">30 dias</button>
+      <button class="chip" data-range="all">Tudo</button>
+    </div>
+  </div>
+
+  <div class="mood-chart-wrap">
+    <canvas id="moodChart"></canvas>
+  </div>
+
+  <div class="mood-legend" id="moodLegend"></div>
+
+
+
+  <!-- Botão -->
+<button id="btnExportPdf" class="chip">Baixar relatório (PDF)</button>
+
+<!-- CDNs para gerar PDF -->
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js"></script>
+
+</div>
+
+
+
+<!-- Painel de humor/dicas (fica logo abaixo do gráfico) -->
+ <div class="mood-block box-translucido">
+  <div class="advice-inner">
+    <img id="advice-emoji" alt="Emoji dominante" class="advice-emoji" />
+    <div class="advice-texts">
+      <h4 id="advice-title">Tudo certo por aqui 😄</h4>
+      <p id="advice-body">Continue nesse ritmo! Que tal planejar 1 meta curta para hoje?</p>
+      <div class="advice-meta" id="advice-meta"></div>
+      <div class="advice-actions">
+        <button type="button" class="btn ghost" onclick="showEmojis()">Trocar humor</button>
+        <button type="button" class="btn primary" onclick="openJournal()">Anotar motivo</button>
+      </div>
+    </div>
+  </div>
+ </div>
+
+
+<div class="status-container">
+  <div class="status-box status-concluido">
+    CONCLUÍDOS
+    <div class="numero">0</div>
+  </div>
+  <div class="status-box status-pendente">
+    PENDENTES
+    <div class="numero">0</div>
+  </div>
+</div>
+
+    </div>
+    <div id="profile" style="display:none"> <h1>Perfil</h1>
+    
+  <!-- Container principal para centralizar e expandir em telas grandes -->
+<div class="container">
+
+  <!-- Perfil do Querido -->
+ <div class="container-perfil vidro-translucido">
+  <img src="img/user.png" alt="Foto do Cliente" class="imagem-perfil">
+
+  <div class="info-perfil">
+    <label>Nome:</label>
+    <p id="perfil-nome">Carregando...</p>
+
+    <label>E-mail:</label>
+    <p id="perfil-email">Carregando...</p>
+
+    <label>Senha:</label>
+    <p id="perfil-senha">**************</p>
+  </div>
+
+  <button class="botao-editar" onclick="editarPerfil()">Editar</button>
+</div>
+
+
+  
+<!-- ==== HISTÓRICO DE HUMORES ==== -->
+<div class="humor-card vidro-translucido">
+  <div class="humor-card-head">
+    <h2>Histórico de Emojis</h2>
+    <div class="humor-filters">
+      <button class="chip active" data-range="7">7 Dias</button>
+      <button class="chip" data-range="30">30 Dias</button>
+      <button class="chip" data-range="all">Tudo</button>
+    </div>
+  </div>
+
+  <div id="humor-list" class="humor-list">
+    <div class="humor-empty">Carregando...</div>
+  </div>
+</div>
+
+
+
+
+</div>
+
+
+
+  
+    
+    </div>
+
+
+
+
+    <div id="dashboard" style="display:none">
+      <button class="add-btn" onclick="openModal()">+</button>
+    
+      <h1>Calendário</h1>
+
+      <div class="floating-bar">
+        <div class="login-circle">
+          <a href="login.html">
+            <i class="fas fa-user"></i>
+          </a>
+        </div>
+        <span id="greeting">Bom dia, Othavio! Vamos ser produtivo?</span>
+        <div id="emojiReactionContainer">
+          <button onclick="showEmojis()" id="reactionBtn">Reagir</button>
+        </div>
+      </div>
+    
+     <div id="dashboard-calendar">
+  <div class="calendar-header">
+    <button id="prev-month">&#8592;</button>
+    <span id="month-year"></span>
+    <button id="next-month">&#8594;</button>
+  </div>
+
+  <table id="calendar">
+    <thead>
+      <tr>
+        <th>Dom</th>
+        <th>Seg</th>
+        <th>Ter</th>
+        <th>Qua</th>
+        <th>Qui</th>
+        <th>Sex</th>
+        <th>Sáb</th>
+      </tr>
+    </thead>
+    <tbody id="calendar-body">
+      <!-- Dias serão inseridos via JavaScript -->
+    </tbody>
+  </table>
+</div>
+
+<!-- Área de tarefas -->
+<div id="calendar-notes">
+  <h2 id="tarefas-titulo">TAREFAS</h2>
+  <p id="data-selecionada">Selecione um dia</p>
+  <div id="lista-tarefas"></div>
+</div>
+
+
+
+
+<!-- Mensagem que aparece ao salvar a tarefa -->
+
+<div id="task-notification" class="notification-hidden">
+  Tarefa adicionada com sucesso!
+</div>
+
+
+
+    
+      <!-- Overlay para desfoque de fundo -->
+      <div id="overlay" class="overlay" onclick="closeModal()"></div>
+    
+      
+  <!-- Modal central para adicionar tarefas -->
+   <!-- CAMADA DE DESFOQUE PARA O MODAL DE TAREFAS -->
+<div id="overlay" class="modal-overlay" onclick="closeModal()"></div>
+
+<div id="task-modal" class="task-modal">
+  <div class="modal-header">
+    <h2>Adicionar Tarefas</h2>
+    <button onclick="closeModal()">✕</button>
+  </div>
+
+  <div class="modal-body">
+    <label for="task-title">TÍTULO</label>
+    <input id="task-title" type="text" placeholder="Nome da tarefa" />
+
+    <label for="task-desc">DESCRIÇÃO</label>
+    <textarea id="task-desc" placeholder="Descrição..."></textarea>
+
+    <!-- Modal de Categoria -->
+    <div id="categoria-modal" class="categoria-modal" style="display: none;">
+      <div class="categoria-box">
+        <h3>CATEGORIA</h3>
+        <div id="lista-categorias" class="lista-categorias">
+          <!-- Categorias adicionadas via JS -->
+        </div>
+        <div class="category-footer">
+          <button id="add-category-btn">+</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Botão visível com nome da categoria -->
+    <div id="categoria-selecionada" class="categoria-selecionada" onclick="abrirCategoriaModal()">
+      Categoria
+    </div>
+
+    <div class="icon-row">
+      <div class="icon-slot"><img src="img/icone relogio.png" alt="Relógio" /></div>
+      <div class="icon-slot"><img src="img/icone paleta de cor.png" alt="Cores" /></div>
+      <div class="icon-slot"><img src="img/icone galeria.png" alt="Imagem" /></div>
+
+      <!-- Botão de salvar tarefa corrigido -->
+      <div class="icon-slot send-icon" onclick="salvarTarefa()">
+        <img src="img/image-Photoroom (2).png" alt="Salvar" />
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CAMADA DE DESFOQUE DA COR -->
+<div id="color-overlay" class="modal-camada" style="display: none;">
+  <div id="color-picker-modal" class="color-picker-modal">
+    <h3>Escolher cor</h3>
+    <div class="color-scroll">
+      <div class="color-box" style="background-color: red;"></div>
+      <div class="color-box" style="background-color: gold;"></div>
+      <div class="color-box" style="background-color: green;"></div>
+      <div class="color-box" style="background-color: royalblue;"></div>
+      <div class="color-box" style="background-color: black;"></div>
+      <div class="color-box" style="background-color: white; border: 1px solid #ccc;"></div>
+      <div class="color-box" style="background-color: hotpink;"></div>
+      <div class="color-box" style="background-color: blueviolet;"></div>
+      <div class="color-box" style="background-color: orange;"></div>
+      <div class="color-box" style="background-color: cyan;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal de horário com fundo desfocado -->
+<div id="overlay-horario" class="modal-camada" style="display: none;">
+  <div class="relogio-conteudo" id="relogio-modal">
+    <h3>Selecionar horário</h3>
+    <input type="time" id="hora-picker" />
+    <div class="botoes-relogio">
+      <button id="cancelar-horario">Cancelar</button>
+      <button id="confirmar-horario">OK</button>
+    </div>
+  </div>
+</div>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/mdtimepicker/mdtimepicker.min.css">
+<script src="https://cdn.jsdelivr.net/npm/mdtimepicker/mdtimepicker.min.js"></script>
+
+
+<!-- Overlay de alerta de dia -->
+<div id="alert-overlay" class="alert-overlay" style="display: none;">
+  <div class="alert-dia">
+    <img src="img/img emoji/emoji-patricinha (2).png" alt="Selecione uma data" />
+    <p>Selecione um dia né gato</p>
+  </div>
+</div>
+
+
+    
+
+
+
+    <div id="temas" style="display:none">
+      <h1>Temas</h1>
+    
+      <!-- Categoria: Cidades -->
+      <h2>Cidades</h2>
+      <div class="theme-grid">
+        <img src="img/temas/background.png.png" onclick="confirmTheme(this.src)">
+        <img src="img/temas/cyberpunk blue.png" onclick="confirmTheme(this.src)">
+        <img src="img/temas/noite azul.png" onclick="confirmTheme(this.src)">
+      </div>
+      <div class="theme-carousel">
+        <img src="img/temas/background.png.png" onclick="confirmTheme(this.src)">
+        <img src="img/temas/planeta terra metade.jpg" onclick="confirmTheme(this.src)">
+        <img src="img/temas/cyberpunk blue.png" onclick="confirmTheme(this.src)">
+      </div>
+    
+      <!-- Categoria: Carros -->
+      <h2>Carros</h2>
+      <div class="theme-grid">
+        <img src="img/temas/planeta terra metade.jpg" onclick="confirmTheme(this.src)">
+        <img src="img/temas/carros/2.jpg" onclick="confirmTheme(this.src)">
+        <img src="img/temas/carros/3.jpg" onclick="confirmTheme(this.src)">
+      </div>
+      <div class="theme-carousel">
+        <img src="img/temas/carros/1.jpg" onclick="confirmTheme(this.src)">
+        <img src="img/temas/carros/2.jpg" onclick="confirmTheme(this.src)">
+        <img src="img/temas/carros/3.jpg" onclick="confirmTheme(this.src)">
+      </div>
+    
+      <!-- Categoria: Paisagens -->
+      <h2>Paisagens</h2>
+      <div class="theme-grid">
+        <img src="img/temas/paisagens/1.jpg" onclick="confirmTheme(this.src)">
+        <img src="img/temas/paisagens/2.jpg" onclick="confirmTheme(this.src)">
+        <img src="img/temas/paisagens/3.jpg" onclick="confirmTheme(this.src)">
+      </div>
+      <div class="theme-carousel">
+        <img src="img/temas/paisagens/1.jpg" onclick="confirmTheme(this.src)">
+        <img src="img/temas/paisagens/2.jpg" onclick="confirmTheme(this.src)">
+        <img src="img/temas/paisagens/3.jpg" onclick="confirmTheme(this.src)">
+      </div>
+    </div>
+    
+    
+    
+    
+
+
+
+  </div>
+
+ <div class="emoji-overlay" id="emojiOverlay" style="display:none;">
+  <h2 class="emoji-title">COMO VOCÊ ESTÁ SE SENTINDO HOJE?</h2>
+
+  <div class="emoji-box">
+    <div class="emoji-item" data-emotion="feliz"    onclick="selectEmoji('feliz')">
+      <img src="img/img emoji/emoji feliz.png" alt="Feliz"><p>FELIZ</p>
+    </div>
+    <div class="emoji-item" data-emotion="triste"   onclick="selectEmoji('triste')">
+      <img src="img/img emoji/emoji tristeza.png" alt="Triste"><p>TRISTE</p>
+    </div>
+    <div class="emoji-item" data-emotion="irritado" onclick="selectEmoji('irritado')">
+      <img src="img/img emoji/emoji raiva.png" alt="Irritado"><p>IRRITADO</p>
+    </div>
+    <div class="emoji-item" data-emotion="cansado"  onclick="selectEmoji('cansado')">
+      <img src="img/img emoji/emoji cansaço.png" alt="Cansado"><p>CANSADO</p>
+    </div>
+    <div class="emoji-item" data-emotion="motivado" onclick="selectEmoji('motivado')">
+      <img src="img/img emoji/emoji motivado.png" alt="Motivado"><p>MOTIVADO</p>
+    </div>
+  </div>
+
+  <button id="emojiSkip" class="emoji-skip">Pular por enquanto</button>
+</div>
+  <div id="toast" class="toast">Você já escolheu um emoji hoje!</div>
+
+<!-- MODAL: motivo do humor -->
+<!-- OVERLAY de humor (desfoque e escurecimento) -->
+<div id="mood-overlay" class="mood-overlay" style="display:none;">
+  
+  <!-- Banner empático com personagem e texto -->
+  <div id="mood-banner" class="mood-banner">
+    
+    <!-- Personagem grande, fora do card -->
+    <div class="mood-hero-wrap">
+      <img id="mood-img" src="" alt="Ilustração do humor" class="mood-hero" />
+    </div>
+    
+    <!-- Texto -->
+    <div class="mood-copy">
+      <h3 id="mood-title">Título empático</h3>
+      <p id="mood-sub">Subtítulo empático</p>
+    </div>
+  </div>
+
+  <!-- Modal para capturar o motivo -->
+  <div id="mood-reason" class="mood-reason" role="dialog" aria-modal="true" aria-labelledby="mood-reason-title">
+    <h3 id="mood-reason-title">Quer me contar um pouco?</h3>
+    <textarea id="mood-textarea" placeholder="Escreva aqui o motivo..." rows="5"></textarea>
+
+    <div class="mood-actions">
+      <button type="button" class="btn ghost" id="mood-skip">Pular</button>
+      <button type="button" class="btn primary" id="mood-send">Enviar</button>
+    </div>
+  </div>
+
+</div>
+
+
+
+
+  <!-- Modal para capturar o motivo -->
+  <div id="mood-reason" class="mood-reason" role="dialog" aria-modal="true" aria-labelledby="mood-reason-title">
+    <h3 id="mood-reason-title">Quer me contar um pouco?</h3>
+    <textarea id="mood-textarea" placeholder="Escreva aqui o motivo..." rows="5"></textarea>
+
+    <div class="mood-actions">
+      <button type="button" class="btn ghost" id="mood-skip">Pular</button>
+      <button type="button" class="btn primary" id="mood-send">Enviar</button>
+    </div>
+  </div>
+</div>
+
+
+
+
+
+
+
+
+  
+  <div class="theme-modal-overlay" id="themeModal">
+    <div class="theme-modal">
+      <h3>Você deseja mesmo adicionar essa foto no papel de parede?</h3>
+      <button onclick="applyTheme()">Sim</button>
+      <button onclick="closeThemeModal()">Não</button>
+    </div>
+  </div>
+
+
+
+<!-- Chart.js CDN (deixe antes do seu script principal que usa o gráfico) -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script type="module">
+    
+  
+// ===================== Firebase Config e Inicialização =====================
+/* ===== Firebase (imports já estão no <head>) ===== */
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import {
+  getFirestore, doc, getDoc, setDoc, addDoc, collection, serverTimestamp,
+  query, orderBy, onSnapshot, getDocs
+} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+/* ===== Config & init ===== */
+const firebaseConfig = {
+  apiKey: "AIzaSyA90elOZbg0ASt_AE_zNCAg_41jmfCNtxo",
+  authDomain: "planex-93994.firebaseapp.com",
+  projectId: "planex-93994",
+  storageBucket: "planex-93994.firebasestorage.app",
+  messagingSenderId: "909835593541",
+  appId: "1:909835593541:web:208a60d8f79b60b357402c",
+  measurementId: "G-DE98FRTPK7"
+};
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db   = getFirestore(app);
+
+  
+  window.auth = auth;
+  window.db   = db;
+// ===================== Variáveis globais =====================
+
+let currentUser = null; // 🔹 Guardar usuário logado
+
+// ===================== Carregar tarefas ao logar =====================
+onAuthStateChanged(auth, async (user) => {
+  if (user) {
+    currentUser = user;
+
+    const docRef = doc(db, "users", user.uid);
+    const snap = await getDoc(docRef);
+
+    if (snap.exists() && snap.data().tarefas) {
+      tarefasPorDia = snap.data().tarefas;
+    } else {
+      tarefasPorDia = {};
+    }
+
+    exibirTarefasDoDia(); // atualiza a interface após carregar
+  }
+});
+
+
+
+// ===================== Perfil =====================
+window.carregarPerfil = async function () {
+  const user = auth.currentUser;
+  if (user) {
+    const docRef = doc(db, "users", user.uid);
+    const docSnap = await getDoc(docRef);
+    if (docSnap.exists()) {
+      const data = docSnap.data();
+      const nome = document.getElementById("perfil-nome");
+      const email = document.getElementById("perfil-email");
+      const senha = document.getElementById("perfil-senha");
+      if (nome) nome.innerText = data.username || "Nome";
+      if (email) email.innerText = data.email || user.email;
+      if (senha) senha.innerText = "**************";
+    }
+  }
+};
+
+// ===================== Saudação =====================
+const greetingEl = document.getElementById("greeting");
+const nomePerfil = document.getElementById("nome-perfil");
+
+onAuthStateChanged(auth, async (user) => {
+  if (user) {
+    const userRef = doc(db, "users", user.uid);
+    const userSnap = await getDoc(userRef);
+    if (userSnap.exists()) {
+      const username = userSnap.data().username;
+      const saudacao = gerarSaudacao();
+      if (greetingEl) greetingEl.innerText = `${saudacao}, ${username}! Vamos ser produtivo?`;
+      if (nomePerfil) nomePerfil.innerText = username;
+    }
+  } else {
+    window.location.href = "login.html";
+  }
+});
+
+function gerarSaudacao() {
+  const hora = new Date().getHours();
+  if (hora < 12) return "Bom dia";
+  if (hora < 18) return "Boa tarde";
+  return "Boa noite";
+}
+
+// ===================== Menu Lateral =====================
+window.toggleMenu = function () {
+  const sidebar = document.getElementById('sidebar');
+  sidebar.classList.toggle('expanded');
+};
+
+window.showContent = function (id) {
+  const sections = ['home', 'profile', 'dashboard', 'temas'];
+  sections.forEach(sec => {
+    const secEl = document.getElementById(sec);
+    if (secEl) secEl.style.display = 'none';
+  });
+  const target = document.getElementById(id);
+  if (target) target.style.display = 'block';
+  if (id === 'dashboard') renderCalendar();
+  if (id === 'profile') window.carregarPerfil();
+};
+
+// ===================== Tema =====================
+let selectedTheme = "";
+
+window.confirmTheme = function (src) {
+  selectedTheme = src;
+  document.getElementById('themeModal').style.display = 'flex';
+};
+
+window.applyTheme = function () {
+  document.body.style.backgroundImage = `url(${selectedTheme})`;
+  document.body.style.backgroundSize = "cover";
+  document.body.style.backgroundRepeat = "no-repeat";
+  document.getElementById('themeModal').style.display = 'none';
+};
+
+window.closeThemeModal = function () {
+  document.getElementById('themeModal').style.display = 'none';
+};
+
+// ===================== Modal de Tarefas =====================
+window.openModal = function () {
+  const modal = document.getElementById('task-modal');
+  const overlay = document.getElementById('overlay');
+
+  modal?.classList.add('open');
+  overlay?.classList.add('show');
+};
+
+window.closeModal = function () {
+  const modal = document.getElementById('task-modal');
+  const overlay = document.getElementById('overlay');
+
+  modal?.classList.remove('open');
+  overlay?.classList.remove('show');
+};
+
+// Clique fora do modal fecha
+document.getElementById('overlay')?.addEventListener('click', (e) => {
+  const modal = document.getElementById('task-modal');
+  if (!modal.contains(e.target)) {
+    closeModal();
+  }
+});
+
+
+// OBRIGATORIO SELECIONAR UM DIA NO CALENDARIO
+window.openModal = function () {
+  if (!selectedDay) {
+    const overlayAlerta = document.getElementById('alert-overlay');
+    overlayAlerta.style.display = 'flex';
+
+    setTimeout(() => {
+      overlayAlerta.style.display = 'none';
+    }, 2000);
+    return;
+  }
+
+  const modal = document.getElementById('task-modal');
+  const overlay = document.getElementById('overlay');
+  if (modal) modal.classList.add('open');
+  if (overlay) overlay.classList.add('show');
+};
+
+document.getElementById('alert-overlay').addEventListener('click', () => {
+  document.getElementById('alert-overlay').style.display = 'none';
+});
+
+
+
+
+
+
+// ===================== Calendário =====================
+// ===================== VARIÁVEIS DE DATA =====================
+let currentDate = new Date();
+let currentMonth = currentDate.getMonth();
+let currentYear = currentDate.getFullYear();
+let tarefasPorDia = {}; // 🔹 Mapeia tarefas por data (YYYY-MM-DD)
+let selectedDay = null;
+
+// ===================== RENDERIZA CALENDÁRIO =====================
+window.renderCalendar = function () {
+  const monthYearElem = document.getElementById('month-year');
+  const calendarBody = document.getElementById('calendar-body');
+  if (!monthYearElem || !calendarBody) return;
+
+  monthYearElem.innerText = `${getMonthName(currentMonth)} ${currentYear}`;
+  const firstDayOfMonth = new Date(currentYear, currentMonth, 1).getDay();
+  const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+
+  calendarBody.innerHTML = '';
+  let row = document.createElement('tr');
+
+  for (let i = 0; i < firstDayOfMonth; i++) {
+    row.appendChild(document.createElement('td'));
+  }
+
+  for (let day = 1; day <= daysInMonth; day++) {
+    const cell = document.createElement('td');
+    const formattedDate = `${currentYear}-${currentMonth + 1}-${day}`;
+
+    cell.innerHTML = `
+      <span class="day-number">${day}</span>
+      ${tarefasPorDia[formattedDate] ? `<div class="tarefa-indicador" style="--cor-indicador: ${tarefasPorDia[formattedDate][0]?.cor || '#FF4C4C'};"></div>` : ''}
+
+    `;
+
+    cell.setAttribute('data-day', day);
+
+    const today = new Date();
+    if (day === today.getDate() && currentMonth === today.getMonth() && currentYear === today.getFullYear()) {
+      cell.classList.add('today');
+    }
+
+    cell.addEventListener('click', () => {
+      document.querySelectorAll('td[data-day]').forEach(c => c.classList.remove('active'));
+      cell.classList.add('active');
+      selectedDay = `${currentYear}-${currentMonth + 1}-${day}`;
+      exibirTarefasDoDia();
+    });
+
+    row.appendChild(cell);
+    if (row.children.length === 7) {
+      calendarBody.appendChild(row);
+      row = document.createElement('tr');
+    }
+  }
+
+  if (row.children.length > 0) {
+    calendarBody.appendChild(row);
+  }
+};
+
+// ===================== NOME DO MÊS =====================
+function getMonthName(monthIndex) {
+  const months = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+  return months[monthIndex];
+}
+
+// ===================== MUDANÇA DE MÊS =====================
+document.getElementById('prev-month')?.addEventListener('click', () => changeMonth(-1));
+document.getElementById('next-month')?.addEventListener('click', () => changeMonth(1));
+
+function changeMonth(offset) {
+  currentMonth += offset;
+  if (currentMonth < 0) {
+    currentMonth = 11;
+    currentYear--;
+  } else if (currentMonth > 11) {
+    currentMonth = 0;
+    currentYear++;
+  }
+  renderCalendar();
+}
+
+// ===================== INICIAL =====================
+renderCalendar();
+
+
+// ===================== Tarefas =====================
+
+
+
+
+
+
+// ===================== Salvar Tarefa =====================
+window.salvarTarefa = async function () {
+  const titulo = document.getElementById("task-title").value.trim();
+  const desc = document.getElementById("task-desc")?.value.trim();
+  const cor = getComputedStyle(document.getElementById("task-modal")).borderTopColor || "royalblue";
+  const horario = document.getElementById("hora-picker")?.value || "";
+
+  if (!selectedDay || !titulo) return;
+
+  if (!tarefasPorDia[selectedDay]) tarefasPorDia[selectedDay] = [];
+
+  tarefasPorDia[selectedDay].push({
+    titulo,
+    desc,
+    cor,
+    horario,
+    categoria: categoriaSelecionada || ""
+  });
+
+  // Salva no Firestore
+  if (currentUser) {
+    await setDoc(doc(db, "users", currentUser.uid), {
+      tarefas: tarefasPorDia
+    }, { merge: true });
+  }
+
+  // Limpar campos
+  document.getElementById("task-title").value = "";
+  if (document.getElementById("task-desc")) {
+    document.getElementById("task-desc").value = "";
+  }
+  if (document.getElementById("hora-picker")) {
+    document.getElementById("hora-picker").value = "";
+  }
+
+  categoriaSelecionada = null;
+  const catEl = document.getElementById("categoria-selecionada");
+  if (catEl) catEl.textContent = "";
+
+  exibirTarefasDoDia();
+  closeModal();
+  mostrarNotificacao("Tarefa adicionada com sucesso!");
+  mostrarEmojiNotificacao();
+};
+
+
+
+
+
+function exibirTarefasDoDia() {
+  const container = document.getElementById("calendar-notes");
+  const tituloEl = document.getElementById("tarefas-titulo");
+  const dataEl = document.getElementById("data-selecionada");
+  const listaTarefas = document.getElementById("lista-tarefas");
+
+  // Limpa lista
+  listaTarefas.innerHTML = "";
+
+  if (selectedDay) {
+    // Mostra data formatada
+    const data = new Date(selectedDay);
+    dataEl.innerText = data.toLocaleDateString("pt-BR", {
+      day: "2-digit",
+      month: "long",
+      year: "numeric",
+    });
+
+    const tarefas = tarefasPorDia[selectedDay] || [];
+
+    if (tarefas.length === 0) {
+      // Sem tarefas: mostra emoji feminino triste
+      listaTarefas.innerHTML = `
+        <div style="text-align: center; margin-top: 20px;">
+          <p style="margin-top: 10px; color: #ccc;">Você ainda não tem tarefas neste dia</p>
+          <img src="img/img emoji/donatrstezapreta.png" alt="Sem tarefas" style="width: 100px; opacity: 0.8;" />
+        </div>
+      `;
+    } else {
+
+
+
+
+
+
+// Renderiza tarefas
+tarefas.forEach((tarefa) => {
+  const div = document.createElement("div");
+  div.className = "task-item";
+  div.style.setProperty("--task-color", tarefa.cor || "royalblue");
+
+  div.innerHTML = `
+    <div class="task-conteudo" style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+      <span>${tarefa.titulo}${tarefa.horario ? " - " + tarefa.horario : ""}</span>
+      ${tarefa.categoria ? `<span class="task-categoria">${tarefa.categoria}</span>` : ""}
+    </div>
+
+    <div class="task-actions">
+      <button class="edit-btn" onclick="event.stopPropagation(); editarTarefa('${tarefa.titulo}', '${tarefa.desc}', '${tarefa.horario}', '${selectedDay}')">
+        <svg xmlns="http://www.w3.org/2000/svg" height="20" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 
+          0-1.41l-2.34-2.34a.9959.9959 0 0 0-1.41 0l-1.83 1.83 
+          3.75 3.75 1.83-1.83z"/>
+        </svg>
+      </button>
+      <button class="delete-btn" onclick="event.stopPropagation(); this.parentElement.parentElement.remove()" aria-label="Excluir tarefa">
+        <svg xmlns="http://www.w3.org/2000/svg" height="20" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M16 9v10H8V9h8m-1.5-6h-5l-1 1H5v2h14V4h-4.5l-1-1z"/>
+        </svg>
+      </button>
+    </div>
+  `;
+
+  // 🔹 Abre modal ao clicar na tarefa (exceto nos botões)
+  div.addEventListener("click", () => {
+    abrirVisualizarModal(tarefa);
+  });
+
+  listaTarefas.appendChild(div);
+});
+
+
+    }
+  } else {
+    // Nenhum dia selecionado
+    dataEl.innerText = "Selecione um dia";
+    listaTarefas.innerHTML = `
+      <div style="text-align: center; margin-top: 20px;">
+        <img src="img/img-emoji/emoji-feminina-triste.png" alt="Nenhum dia selecionado" style="width: 100px; opacity: 0.8;" />
+        <p style="margin-top: 10px; color: #ccc;">Selecione um dia para ver ou adicionar tarefas</p>
+      </div>
+    `;
+  }
+}
+
+
+
+
+function mostrarNotificacao(msg) {
+  const notification = document.getElementById("task-notification");
+  const notificationText = document.getElementById("task-notification-text");
+  if (!notification || !notificationText) return;
+
+  notificationText.textContent = msg;
+  notification.style.display = "block";
+
+  setTimeout(() => {
+    notification.style.display = "none";
+  }, 2000);
+}
+
+
+function mostrarEmojiNotificacao() {
+  const overlay = document.getElementById("notification-overlay");
+  const notification = document.getElementById("emoji-notification");
+
+  if (!overlay || !notification) return;
+
+  overlay.style.display = "block";
+  notification.style.display = "block";
+
+  setTimeout(() => {
+    overlay.style.display = "none";
+    notification.style.display = "none";
+  }, 2000);
+}
+
+
+
+// ===================== MODAL PARA MAIS DETALHES DA TAREFAS ADICIONADA =====================
+
+
+function abrirVisualizarModal(tarefa) {
+  const modal = document.getElementById("visualizar-modal");
+  if (!modal) return;
+
+  modal.style.display = "flex";
+
+  // Preenche os campos
+  document.getElementById("editar-titulo").textContent = tarefa.titulo;
+  document.getElementById("editar-desc").textContent = tarefa.desc || "Sem descrição.";
+  document.getElementById("editar-categoria").textContent = tarefa.categoria || "Sem categoria.";
+  document.getElementById("editar-horario").textContent = tarefa.horario || "--:--";
+
+  // Data de criação
+  const dataCriacao = tarefa.createdAt
+    ? new Date(tarefa.createdAt).toLocaleString("pt-BR")
+    : "--/--/----";
+  document.getElementById("editar-data").textContent = dataCriacao;
+
+  // Garante que a edição comece bloqueada
+  desativarEdicao();
+}
+
+// Fecha o modal e desativa edição
+function fecharVisualizarModal() {
+  const modal = document.getElementById("visualizar-modal");
+  if (modal) modal.style.display = "none";
+  desativarEdicao();
+}
+
+// Ativa ou desativa edição
+function ativarEdicaoOuSalvar() {
+  const btn = document.getElementById("botao-editar");
+  const editando = btn.dataset.editando === "true";
+  const editaveis = document.querySelectorAll(".editable");
+
+  editaveis.forEach(el => {
+    el.contentEditable = !editando;
+    el.style.border = !editando ? "1px solid #ccc" : "none";
+    el.style.padding = !editando ? "6px" : "0";
+    el.style.borderRadius = !editando ? "6px" : "0";
+    el.style.backgroundColor = !editando ? "rgba(255, 255, 255, 0.05)" : "transparent";
+  });
+
+  btn.textContent = !editando ? "Salvar" : "Editar";
+  btn.dataset.editando = (!editando).toString();
+}
+
+// Garante que tudo volte ao estado normal
+function desativarEdicao() {
+  const btn = document.getElementById("botao-editar");
+  const editaveis = document.querySelectorAll(".editable");
+
+  editaveis.forEach(el => {
+    el.contentEditable = false;
+    el.style.border = "none";
+    el.style.padding = "0";
+    el.style.borderRadius = "0";
+    el.style.backgroundColor = "transparent";
+  });
+
+  btn.textContent = "Editar";
+  btn.dataset.editando = "false";
+}
+
+// Fecha modal ao clicar fora do card
+window.addEventListener("click", function (e) {
+  const modal = document.getElementById("visualizar-modal");
+  const card = document.querySelector(".visualizar-card");
+  if (modal && e.target === modal) {
+    fecharVisualizarModal();
+  }
+});
+
+
+// ===================== EDITAR TAREFAS =====================
+
+function editarTarefa(titulo, desc, horario, dia) {
+  tarefaEmEdicao = { titulo, desc, horario };
+  diaEdicao = dia;
+
+  document.getElementById("edit-task-title").value = titulo;
+  document.getElementById("edit-task-desc").value = desc;
+  document.getElementById("edit-task-hora").value = horario;
+
+  document.getElementById("edit-task-overlay").style.display = "flex";
+}
+
+
+
+// ===================== Categoria do modal de tarefas =====================
+
+
+
+// Recupera categorias salvas ou usa padrão
+let categorias = JSON.parse(localStorage.getItem("categorias")) || [
+  "Trabalho",
+  "Saude",
+  "Viagem",
+  "Escola",
+];
+
+let categoriaSelecionada = null;
+
+// Abre o modal de categorias
+window.abrirCategoriaModal = function () {
+  const modal = document.getElementById("categoria-modal");
+  if (modal) modal.style.display = "flex";
+  atualizarListaCategorias();
+};
+
+// Fecha o modal de categorias
+window.fecharCategoriaModal = function () {
+  const modal = document.getElementById("categoria-modal");
+  if (modal) modal.style.display = "none";
+};
+
+// Atualiza a lista de botões no modal
+function atualizarListaCategorias() {
+  const lista = document.getElementById("lista-categorias");
+  if (!lista) return;
+
+  lista.innerHTML = "";
+  categorias.forEach((cat) => {
+    const btn = document.createElement("button");
+    btn.textContent = cat;
+    btn.onclick = () => {
+      categoriaSelecionada = cat;
+      const catSelecionada = document.getElementById("categoria-selecionada");
+      if (catSelecionada) catSelecionada.textContent = cat;
+      fecharCategoriaModal();
+    };
+    
+    lista.appendChild(btn);
+  });
+
+
+
+  
+
+  atualizarCategoriasHome(); // também atualiza a tela da home
+}
+
+// Atualiza visual das categorias na tela inicial
+function atualizarCategoriasHome() {
+  const container = document.getElementById("categorias-home");
+  if (!container) return;
+
+  container.innerHTML = "";
+  categorias.forEach((cat) => {
+    const tag = document.createElement("span");
+    tag.className = "categoria-tag";
+    tag.textContent = cat;
+    container.appendChild(tag);
+  });
+}
+
+// Adiciona nova categoria
+document.getElementById("add-category-btn").addEventListener("click", () => {
+  const nova = prompt("Nome da nova categoria:");
+  if (nova && !categorias.includes(nova)) {
+    categorias.push(nova);
+    localStorage.setItem("categorias", JSON.stringify(categorias));
+    atualizarListaCategorias(); // atualiza tudo
+  }
+});
+
+// Atualiza quando a página carregar
+document.addEventListener("DOMContentLoaded", () => {
+  atualizarListaCategorias(); // inclui categorias da modal
+  atualizarCategoriasHome();  // mostra na tela da home
+});
+
+
+
+// ===================== Paleta de cores da tarefa =====================
+
+document.addEventListener("DOMContentLoaded", () => {
+  const paletteIcon = document.querySelector('.icon-slot img[alt="Cores"]');
+  const colorOverlay = document.getElementById('color-overlay');
+  const colorPickerModal = document.getElementById('color-picker-modal');
+
+  // Abrir modal com blur
+  paletteIcon.addEventListener('click', (e) => {
+    e.stopPropagation();
+    colorOverlay.style.display = 'flex';
+  });
+
+  // Fechar ao clicar fora do modal
+  document.addEventListener('click', (e) => {
+    if (!colorPickerModal.contains(e.target) && !paletteIcon.contains(e.target)) {
+      colorOverlay.style.display = 'none';
+    }
+  });
+
+  // Fechar com ESC
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      colorOverlay.style.display = 'none';
+    }
+  });
+
+  // Selecionar cor
+  document.querySelectorAll('.color-box').forEach(box => {
+    box.addEventListener('click', () => {
+      const selectedColor = box.style.backgroundColor;
+      document.getElementById('task-modal').style.borderTop = `6px solid ${selectedColor}`;
+      colorOverlay.style.display = 'none';
+    });
+  });
+});
+
+
+// ===================== Horario =====================
+
+let horarioSelecionado = "";
+
+document.addEventListener("DOMContentLoaded", () => {
+  const btnRelogio = document.querySelector('.icon-slot img[alt="Relógio"]');
+  const overlayHorario = document.getElementById("overlay-horario");
+  const relogioModal = document.getElementById("relogio-modal");
+  const btnOK = document.getElementById("confirmar-horario");
+  const btnCancelar = document.getElementById("cancelar-horario");
+
+  // Abrir modal
+  btnRelogio.addEventListener("click", (e) => {
+    e.stopPropagation();
+    overlayHorario.style.display = "flex";
+  });
+
+  // Fechar ao clicar fora do modal
+  overlayHorario.addEventListener("click", (e) => {
+    if (!relogioModal.contains(e.target)) {
+      overlayHorario.style.display = "none";
+    }
+  });
+
+  // Botões OK e Cancelar
+  btnOK.addEventListener("click", () => {
+  const horaSelecionada = document.getElementById("hora-picker").value;
+  horarioSelecionado = horaSelecionada; // ✅ SALVA AQUI
+  overlayHorario.style.display = "none";
+});
+
+  btnCancelar.addEventListener("click", () => {
+    overlayHorario.style.display = "none";
+  });
+
+  // ESC fecha também
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      overlayHorario.style.display = "none";
+    }
+  });
+});
+
+
+// ===================== Histórico de Emojis =====================
+
+
+  // ================== Firebase ==================
+
+
+
+  // ================== Configs de UI e assets ==================
+ // ================== Mapas de imagens ==================
+/* ------------------------------------------------------------------ */
+/* Config de imagens/textos                                            */
+/* ------------------------------------------------------------------ */
+const emojiMap = {
+  feliz:   "img/img emoji/emoji feliz.png",
+  triste:  "img/img emoji/emoji tristeza.png",
+  cansado: "img/img emoji/emoji cansaço.png",
+  irritado:"img/img emoji/emoji raiva.png",
+  motivado:"img/img emoji/emoji motivado.png"
+};
+
+const MOOD_CONTENT = {
+  feliz:    { img: "img/mood/feliz.png",    title: "Que vibe boa! ✨",        sub: "Conta o que te deixou feliz?" },
+  triste:   { img: "img/mood/triste.png",   title: "Tamo junto por aqui. 💙", sub: "O que te deixou triste?" },
+  irritado: { img: "img/mood/raiva.png",    title: "Respira, vai passar. 🔥", sub: "O que te irritou hoje?" },
+  cansado:  { img: "img/mood/cansado.png",  title: "Pega leve com você. 😴",  sub: "O que mais te cansou hoje?" },
+  motivado: { img: "img/mood/motivado.png", title: "Bora com tudo! 🚀",       sub: "O que te animou por aí?" },
+};
+
+const EMOJI_IMG = {
+  irritado: emojiMap.irritado,
+  triste:   emojiMap.triste,
+  cansado:  emojiMap.cansado,
+  feliz:    emojiMap.feliz,
+  motivado: emojiMap.motivado,
+};
+const EMOJI_CLASS = {
+  irritado: "em-red",
+  triste:   "em-blue",
+  cansado:  "em-gray",
+  feliz:    "em-gold",
+  motivado: "em-green",
+};
+
+/* ------------------------------------------------------------------ */
+/* Estado                                                              */
+/* ------------------------------------------------------------------ */
+let currentEmotion = null;        // emoção escolhida
+window.currentEmotion = null;     // também disponível global (para outros arquivos)
+
+/* ------------------------------------------------------------------ */
+/* Helpers de UI                                                       */
+/* ------------------------------------------------------------------ */
+function showEmojiOverlay() { const el = document.getElementById("emojiOverlay"); if (el) el.style.display = "flex"; }
+function hideEmojiOverlay() { const el = document.getElementById("emojiOverlay"); if (el) el.style.display = "none"; }
+
+function highlightEmoji(emotion) {
+  document.querySelectorAll(".emoji-item").forEach(el => el.classList.remove("selected"));
+  const selected = document.querySelector(`.emoji-item[data-emotion="${emotion}"]`);
+  if (selected) selected.classList.add("selected");
+}
+
+function updateEmojiReaction(emotion) {
+  const emojiContainer = document.getElementById("emojiReactionContainer");
+  const emojiImg = emojiMap[emotion];
+  if (emojiImg && emojiContainer) {
+    emojiContainer.innerHTML = `
+      <div class="emoji-circle" onclick="showEmojis()">
+        <img src="${emojiImg}" alt="${emotion}" />
+      </div>
+    `;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Firestore helpers                                                   */
+/* ------------------------------------------------------------------ */
+async function shouldAskMood(user) {
+  try {
+    const ref = doc(db, "users", user.uid);
+    const snap = await getDoc(ref);
+    if (!snap.exists()) return true;
+    const data = snap.data() || {};
+    return !(data.onboarding && data.onboarding.moodDone === true);
+  } catch {
+    return true; // em erro, pergunta mesmo assim
+  }
+}
+
+async function saveMoodValue(user, emotion) {
+  await setDoc(
+    doc(db, "users", user.uid),
+    { mood: { value: emotion, updatedAt: serverTimestamp() }, onboarding: { moodDone: true } },
+    { merge: true }
+  );
+}
+
+async function saveMoodReason(user, emotion, reason, calendarDate = null) {
+  await addDoc(collection(db, "users", user.uid, "moods"), {
+    emotion,
+    reason: reason || null,
+    calendarDate: calendarDate || null,
+    createdAt: serverTimestamp(),
+  });
+}
+
+/* ------------------------------------------------------------------ */
+/* Fluxo: seletor → banner → modal motivo                              */
+/* ------------------------------------------------------------------ */
+window.showEmojis = function () {
+  showEmojiOverlay();
+  const saved = localStorage.getItem("selectedEmoji");
+  if (saved) highlightEmoji(saved);
+};
+
+window.selectEmoji = async function (emotion) {
+  currentEmotion = emotion;
+  window.currentEmotion = emotion;
+
+  localStorage.setItem("selectedEmoji", emotion);
+  localStorage.setItem("emojiShownDate", new Date().toLocaleDateString());
+
+  highlightEmoji(emotion);
+  updateEmojiReaction(emotion);
+
+  const user = auth.currentUser;
+  if (user) {
+    try { await saveMoodValue(user, emotion); } catch (e) { console.error(e); }
+  }
+
+  hideEmojiOverlay();
+  startMoodFlow(emotion);
+};
+
+function startMoodFlow(emotion) {
+  const cfg = MOOD_CONTENT[emotion];
+  if (!cfg) return;
+
+  const overlay = document.getElementById("mood-overlay");
+  const banner  = document.getElementById("mood-banner");
+  const reason  = document.getElementById("mood-reason");
+
+  document.getElementById("mood-img").src            = cfg.img;
+  document.getElementById("mood-title").textContent  = cfg.title;
+  document.getElementById("mood-sub").textContent    = cfg.sub;
+
+  overlay.style.display = "flex";
+  banner.classList.remove("hide");
+  banner.classList.add("show");
+  reason.classList.remove("show");
+
+  // 4s no banner → fade → mostra modal
+  setTimeout(() => {
+    banner.classList.add("hide");
+    setTimeout(() => {
+      banner.classList.remove("show");
+      reason.classList.add("show");
+    }, 400);
+  }, 4000);
+}
+
+function closeMood() {
+  const reason = document.getElementById("mood-reason");
+  const overlay = document.getElementById("mood-overlay");
+  if (reason)  reason.classList.remove("show");
+  if (overlay) overlay.style.display = "none";
+  const ta = document.getElementById("mood-textarea");
+  if (ta) ta.value = "";
+}
+
+/* ------------------------------------------------------------------ */
+/* Listeners globais                                                   */
+/* ------------------------------------------------------------------ */
+onAuthStateChanged(auth, async (user) => {
+  const savedEmoji = localStorage.getItem("selectedEmoji");
+  if (savedEmoji) updateEmojiReaction(savedEmoji);
+
+  if (!user) {
+    const last = localStorage.getItem("emojiShownDate");
+    const today = new Date().toLocaleDateString();
+    if (last !== today) showEmojiOverlay();
+    return;
+  }
+  if (await shouldAskMood(user)) showEmojiOverlay();
+});
+
+document.addEventListener("DOMContentLoaded", () => {
+  const overlay  = document.getElementById("mood-overlay");
+  const btnSend  = document.getElementById("mood-send");
+  const btnSkip  = document.getElementById("mood-skip");
+  const textArea = document.getElementById("mood-textarea");
+
+  btnSkip?.addEventListener("click", closeMood);
+
+  btnSend?.addEventListener("click", async () => {
+    try {
+      const user = auth.currentUser;
+      const txt  = (textArea?.value || "").trim();
+      if (user && currentEmotion) {
+        const diaCalendario = (typeof window.selectedDay === "string") ? window.selectedDay : null;
+        await saveMoodReason(user, currentEmotion, txt, diaCalendario);
+        await setDoc(doc(db, "users", user.uid), { onboarding: { moodDone: true } }, { merge: true });
+        console.log("✅ Humor/motivo salvo");
+      } else {
+        console.warn("⚠️ Sem usuário logado ou emoção não definida.");
+      }
+    } catch (e) {
+      console.error("🔥 Erro ao salvar motivo:", e);
+    } finally {
+      closeMood();
+      // opcional: atualizar histórico se estiver na tela de perfil
+      if (document.getElementById("humor-list")) buildHistory(getActiveRange());
+    }
+  });
+
+  // fecha clicando fora (mas não no banner/modal)
+  overlay?.addEventListener("click", (e) => {
+    const inReason = e.target.closest("#mood-reason");
+    const inBanner = e.target.closest("#mood-banner");
+    if (!inReason && !inBanner) closeMood();
+  });
+});
+
+/* ------------------------------------------------------------------ */
+/* HISTÓRICO (Perfil)                                                  */
+/* ------------------------------------------------------------------ */
+const cap = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
+function weekdayPt(date){
+  try{
+    const s = date.toLocaleDateString("pt-BR",{ weekday:"long" });
+    return s.split("-").map(x=>cap(x)).join("-");
+  }catch{return "";}
+}
+
+async function fetchMoodsSafe(uid){
+  const moodsRef = collection(db, "users", uid, "moods");
+  try {
+    const q = query(moodsRef, orderBy("createdAt","desc"));
+    const snap = await getDocs(q);
+    return snap.docs.map(d => ({ id:d.id, ...d.data() }));
+  } catch (e) {
+    console.warn("Sem índice/erro no orderBy(createdAt). Fallback:", e);
+    const snap = await getDocs(moodsRef);
+    const arr = snap.docs.map(d => ({ id:d.id, ...d.data() }));
+    return arr.sort((a,b)=>{
+      const ta = a.createdAt?.toDate?.() ?? new Date(0);
+      const tb = b.createdAt?.toDate?.() ?? new Date(0);
+      return tb - ta;
+    });
+  }
+}
+
+function filterByRange(data, range){
+  if (range === "all") return data;
+  const days = range === "30" ? 30 : 7;
+  const cutoff = new Date(); cutoff.setDate(cutoff.getDate()-days);
+  return data.filter(x=>{
+    const d = x.createdAt?.toDate?.() ?? null;
+    return d ? d >= cutoff : true;
+  });
+}
+
+function renderItem(entry){
+  const emotion = (entry.emotion || "").toLowerCase();
+  const cls = EMOJI_CLASS[emotion] || "";
+  const img = EMOJI_IMG[emotion] || EMOJI_IMG.triste;
+  const d = entry.createdAt?.toDate?.() ?? new Date();
+  const dayName = weekdayPt(d);
+
+  const div = document.createElement("div");
+  div.className = `humor-item ${cls}`;
+  div.innerHTML = `
+    <div class="humor-day">${dayName || "—"}</div>
+    <img class="humor-emoji" src="${img}" alt="${emotion}">
+  `;
+  return div;
+}
+
+async function buildHistory(range="7"){
+  const list = document.getElementById("humor-list");
+  if (!list) return;
+  list.innerHTML = `<div class="humor-empty">Carregando...</div>`;
+
+  const user = auth.currentUser;
+  if (!user){
+    list.innerHTML = `<div class="humor-empty">Faça login para ver seu histórico.</div>`;
+    return;
+  }
+
+  try {
+    const all = await fetchMoodsSafe(user.uid);
+    const data = filterByRange(all, range);
+    if (!data.length){
+      list.innerHTML = `<div class="humor-empty">Sem registros para o período.</div>`;
+      return;
+    }
+    list.innerHTML = "";
+    data.forEach(e => list.appendChild(renderItem(e)));
+  } catch (e) {
+    console.error("Erro ao montar histórico:", e);
+    list.innerHTML = `<div class="humor-empty">Erro ao carregar histórico.</div>`;
+  }
+}
+
+function wireFilters(){
+  const chips = document.querySelectorAll(".humor-filters .chip");
+  chips.forEach(chip=>{
+    chip.addEventListener("click", ()=>{
+      chips.forEach(c=>c.classList.remove("active"));
+      chip.classList.add("active");
+      buildHistory(chip.dataset.range); // "7" | "30" | "all"
+    });
+  });
+}
+function getActiveRange(){
+  const active = document.querySelector(".humor-filters .chip.active");
+  return active?.dataset.range || "7";
+}
+
+onAuthStateChanged(auth, (user)=>{
+  wireFilters();
+  if (user) buildHistory(getActiveRange());
+});
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+// ===================== Gráfico de Humores (Home) =====================
+
+  /* ===== mesmas cores do donut ===== */
+// Mapas (definidos apenas uma vez!)
+const EMOJIIMG = {
+  irritado: "img/img emoji/emoji raiva.png",
+  triste:   "img/img emoji/emoji tristeza.png",
+  cansado:  "img/img emoji/emoji cansaço.png",
+  feliz:    "img/img emoji/emoji feliz.png",
+  motivado: "img/img emoji/emoji motivado.png",
+};
+const MOOD_COLORS = {
+  irritado: "#e74c3c",
+  triste: "#3498db",
+  cansado: "#95a5a6",
+  feliz: "#f1c40f",
+  motivado: "#27ae60"
+};
+
+
+let moodChart;
+
+// Buscar humores no Firestore
+async function fetchMoods(uid) {
+  const q = query(collection(db, "users", uid, "moods"), orderBy("createdAt", "desc"));
+  const snap = await getDocs(q);
+  return snap.docs.map(d => d.data());
+}
+
+// Contar humores por tipo
+function countMoods(moods) {
+  const counts = { irritado: 0, triste: 0, cansado: 0, feliz: 0, motivado: 0 };
+  moods.forEach(m => {
+    const e = (m.emotion || "").toLowerCase();
+    if (counts[e] !== undefined) counts[e]++;
+  });
+  return counts;
+}
+
+// Obter humor mais frequente
+function getTopMood(counts) {
+  return Object.keys(counts).reduce((a, b) => counts[a] >= counts[b] ? a : b);
+}
+
+// Renderizar gráfico
+function renderMoodChart(counts) {
+  const ctx = document.getElementById("moodChart").getContext("2d");
+  if (moodChart) moodChart.destroy();
+
+  const topMood = getTopMood(counts);
+
+  moodChart = new Chart(ctx, {
+    type: "doughnut",
+    data: {
+      labels: Object.keys(counts).map(c => c.charAt(0).toUpperCase() + c.slice(1)),
+      datasets: [{
+        data: Object.values(counts),
+        backgroundColor: Object.keys(counts).map(c => MOOD_COLORS[c]),
+        borderWidth: 0
+      }]
+    },
+    options: {
+      responsive: true,
+         maintainAspectRatio: false,  
+         legend: { display: false },     // deixa o canvas ocupar o .mood-chart-wrap
+    cutout: '64%',
+      cutout: "70%",
+      plugins: {
+        legend: {
+          position: "bottom",
+          labels: { color: "#fff" }
+        }
+      }
+    },
+    plugins: [{
+      id: "centerImage",
+      afterDraw(chart) {
+        const { ctx, chartArea: { width, height } } = chart;
+        const image = new Image();
+        image.src = EMOJIIMG[topMood];
+        const size = Math.min(width, height) / 2;
+        ctx.drawImage(image, (width - size) / 2, (height - size) / 2, size, size);
+      }
+    }]
+  });
+}
+
+// Atualizar gráfico em tempo real
+async function updateMoodChart(range = "7") {
+  const user = auth.currentUser;
+  if (!user) return;
+
+  const moods = await fetchMoods(user.uid);
+  const filtered = moods.filter(m => {
+    if (range === "all") return true;
+    const days = range === "30" ? 30 : 7;
+    const cutoff = new Date();
+    cutoff.setDate(cutoff.getDate() - days);
+    return m.createdAt?.toDate() >= cutoff;
+  });
+
+  const counts = countMoods(filtered);
+  renderMoodChart(counts);
+}
+
+// Salvar novo humor e atualizar gráfico instantaneamente
+async function saveMood(emotion, reason = "") {
+  const user = auth.currentUser;
+  if (!user) return;
+
+  await addDoc(collection(db, "users", user.uid, "moods"), {
+    emotion,
+    reason: reason || null,
+    createdAt: serverTimestamp()
+  });
+
+  await setDoc(doc(db, "users", user.uid), { onboarding: { moodDone: true } }, { merge: true });
+
+  updateMoodChart();
+}
+
+// Exportar relatório PDF
+async function downloadMoodReport() {
+  const { jsPDF } = window.jspdf;
+  const user = auth.currentUser;
+  if (!user) return;
+
+  const moods = await fetchMoods(user.uid);
+  const pdf = new jsPDF();
+  
+  pdf.setFontSize(18);
+  pdf.text(user.displayName || "Usuário", 105, 20, { align: "center" });
+  pdf.addImage("logo.png", "PNG", 10, 5, 30, 30);
+
+  let y = 50;
+  moods.forEach(m => {
+    pdf.addImage(EMOJIIMG[m.emotion], "PNG", 20, y, 15, 15);
+    pdf.text(`${m.emotion.toUpperCase()} - ${m.createdAt?.toDate().toLocaleDateString("pt-BR")}`, 40, y + 10);
+    y += 20;
+  });
+
+  pdf.save(`relatorio_humores_${user.displayName || "usuario"}.pdf`);
+}
+
+// Eventos
+onAuthStateChanged(auth, (user) => {
+  if (user) updateMoodChart();
+});
+
+document.getElementById("moodRange").addEventListener("click", (e) => {
+  if (e.target.dataset.range) {
+    document.querySelectorAll("#moodRange .chip").forEach(btn => btn.classList.remove("active"));
+    e.target.classList.add("active");
+    updateMoodChart(e.target.dataset.range);
+  }
+});
+
+document.getElementById("downloadMoodReport")?.addEventListener("click", downloadMoodReport);
+
+window.saveMood = saveMood;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+// mapeamento de imagens (use o nome que você já tem)
+
+
+// ordem dos dados no dataset do gráfico
+// mapeamento de imagens
+const EMOJINIMG = {
+  irritado: "img/img emoji/emoji raiva.png",
+  triste:   "img/img emoji/emoji tristeza.png",
+  cansado:  "img/img emoji/emoji cansaço.png",
+  feliz:    "img/img emoji/emoji feliz.png",
+  motivado: "img/img emoji/emoji motivado.png",
+};
+
+// ordem dos dados no dataset do gráfico
+const MOOD_LABELS_LIST = ["irritado","triste","cansado","feliz","motivado"];
+
+// textos por humor
+const MOOD_TIPS_DATA = {
+  irritado: { title:"Respira, você consegue. 🔥", body:"Faça 5 respirações profundas e foque numa tarefa simples agora." },
+  triste:   { title:"Tamo junto por aqui. 💙",    body:"Seja gentil com você. Uma caminhada curta pode ajudar." },
+  cansado:  { title:"Pega leve com você. 😴",     body:"Pausa de 3–5 min, água, e retome pelo essencial." },
+  feliz:    { title:"Que vibe boa! ✨",           body:"Aproveite a energia para fechar algo que te orgulhe." },
+  motivado: { title:"Bora com tudo! 🚀",          body:"Escolha uma tarefa importante e comece agora." },
+};
+
+function getTopMoodFromChart(chart){
+  const data = chart.data.datasets[0].data;
+  let idx = 0, max = -Infinity;
+  data.forEach((v,i)=>{ if(v>max){max=v;idx=i;} });
+  return MOOD_LABELS_LIST[idx] || "feliz";
+}
+
+function makeCountsSummary(chart, rangeLabel){
+  const data = chart.data.datasets[0].data;
+  const labels = MOOD_LABELS_LIST;
+  const total = data.reduce((a,b)=>a+b,0) || 0;
+  const top = getTopMoodFromChart(chart);
+  const topCount = data[labels.indexOf(top)] || 0;
+  const periodo = (rangeLabel==="all") ? "recentes" : `últimos ${rangeLabel} dias`;
+  return total ? `${top[0].toUpperCase()+top.slice(1)} domina com ${topCount} registro(s) nos ${periodo}.` : "";
+}
+
+function updateAdvicePanel(moodKey, countsSummary){
+  const box  = document.getElementById("moodAdvice");
+  const img  = document.getElementById("advice-emoji");
+  const ttl  = document.getElementById("advice-title");
+  const body = document.getElementById("advice-body");
+  const meta = document.getElementById("advice-meta");
+  if (!box) return;
+
+  const tip = MOOD_TIPS_DATA[moodKey] || MOOD_TIPS_DATA.feliz;
+  img.src = EMOJIIMG[moodKey];
+  ttl.textContent  = tip.title;
+  body.textContent = tip.body;
+  meta.textContent = countsSummary || "";
+  box.style.display = "block";
+}
+
+// Helper para aplicar tudo de uma vez
+function applyTopMoodToUI(range="7"){
+  const top = getTopMoodFromChart(moodChart);
+  setTopMood(top); 
+  updateAdvicePanel(top, makeCountsSummary(moodChart, range));
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+</script>
+
+  
+    
+   
+    <!-- Fundo desfocado -->
+<div id="notification-overlay"></div>
+<div id="emoji-notification">
+  <img src="img/emoji feliztarefaadicionada.png.png" alt="Emoji tarefa concluída">
+  <p>Tarefa adicionada com sucesso!</p>
+</div>
+
+
+<!-- MODAL PARA EDITAR TAREFA -->
+<div id="edit-task-overlay" class="overlay" style="display: none;">
+  <div class="task-modal edit-modal">
+    <div class="modal-header">
+      <h2>Editar Tarefa</h2>
+      <button onclick="fecharEditarModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <label for="edit-task-title">TÍTULO</label>
+      <input id="edit-task-title" type="text" />
+
+      <label for="edit-task-desc">DESCRIÇÃO</label>
+      <textarea id="edit-task-desc"></textarea>
+
+      <label for="edit-task-hora">HORÁRIO</label>
+      <input type="time" id="edit-task-hora" />
+
+      <button onclick="salvarEdicao()" style="margin-top: 20px;">Salvar</button>
+    </div>
+  </div>
+</div>
+
+
+
+
+<!-- MODAL PARA APARECER MAIS DADOS DAS TAREFAS -->
+<div id="visualizar-modal" class="modal-blur" style="display: none;">
+  <div class="visualizar-card" onclick="event.stopPropagation()">
+    <h2 class="titulo-visualizar" style="text-align: center;">Detalhes da Tarefa</h2>
+
+    <div class="campo-tarefa">
+      <label for="editar-titulo">Título</label>
+      <div id="editar-titulo" class="editable">Título da tarefa</div>
+    </div>
+
+    <div class="campo-tarefa">
+      <label for="editar-desc">Descrição</label>
+      <div id="editar-desc" class="editable">Sem descrição.</div>
+    </div>
+
+    <div class="campo-tarefa">
+      <label for="editar-categoria">Categoria</label>
+      <div id="editar-categoria" class="editable">Sem categoria.</div>
+    </div>
+
+    <div class="campo-tarefa">
+      <label for="editar-horario">Horário</label>
+      <div id="editar-horario" class="editable">--:--</div>
+    </div>
+
+    <div class="campo-tarefa">
+      <label for="editar-data">Data de criação</label>
+      <div id="editar-data">--/--/----</div>
+    </div>
+
+    <div class="botoes-modal">
+    <button id="botao-editar" onclick="ativarEdicaoOuSalvar()">Editar</button>
+<button onclick="fecharVisualizarModal()">Fechar</button>
+
+    </div>
+  </div>
+</div>
+
+
+
+
+
+
+</body>
+</html>

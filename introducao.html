@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Introdução • Planex</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --glass-bg: rgba(255,255,255,0.06);
+    --glass-border: rgba(255,255,255,0.18);
+    --txt: #eaf1ff;
+    --muted: #b8c2d9;
+    --accent: #7fb4ff;
+    --btn-bg: rgba(255,255,255,0.14);
+    --btn-bg-hover: rgba(255,255,255,0.22);
+  }
+
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;font-family:Poppins,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--txt)}
+  body{
+    background:#0b1422 url("img/temas/noite azul.png") center/cover no-repeat fixed;
+    overflow:hidden;
+  }
+
+  /* layout base */
+  .wrapper{position:relative;height:100vh;width:100vw;overflow:hidden}
+  .slides{
+    display:flex; height:100%; width:400vw; /* 4 telas */
+    transition: transform .7s cubic-bezier(.22,.61,.36,1);
+    will-change: transform;
+  }
+
+  .slide{
+    width:100vw; height:100%;
+    display:flex; justify-content:center; align-items:center;
+    padding:24px;
+  }
+
+  /* card central */
+  .content{
+    width:min(720px, 92vw);
+    border-radius:28px;
+    background:var(--glass-bg);
+    border:1px solid var(--glass-border);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow:
+      0 10px 40px rgba(0,0,0,.35),
+      inset 0 1px 0 rgba(255,255,255,.06);
+    text-align:center;
+    padding:36px 28px;
+    transform: translateY(14px);
+    opacity:0;
+    transition:opacity .6s ease, transform .6s ease;
+  }
+  .content.show{opacity:1; transform: translateY(0)}
+
+  .kicker{font-size:.95rem; color:var(--muted); margin:4px 0 18px}
+  .title{
+    font-size: clamp(26px, 4.8vw, 40px);
+    line-height:1.2;
+    margin:0 0 12px;
+    letter-spacing:.2px;
+    text-shadow: 0 1px 0 rgba(0,0,0,.25);
+  }
+  .desc{
+    color:var(--muted);
+    font-size: clamp(14px, 2.4vw, 16px);
+    margin: 0 auto 22px;
+    max-width: 56ch;
+  }
+  .pill{
+    display:inline-flex; align-items:center; gap:10px;
+    padding:12px 18px; border-radius:999px;
+    background:var(--btn-bg); border:1px solid var(--glass-border);
+    color:#fff; font-weight:600; letter-spacing:.2px;
+  }
+
+  /* navegação */
+  .controls{
+    position:absolute; left:50%; bottom:28px; transform:translateX(-50%);
+    display:flex; align-items:center; gap:18px;
+    z-index:5;
+  }
+  .arrow{
+    width:46px;height:46px; display:grid; place-items:center;
+    border-radius:14px; background:var(--btn-bg); border:1px solid var(--glass-border);
+    color:#fff; cursor:pointer; user-select:none;
+    backdrop-filter: blur(12px);
+  }
+  .arrow[disabled]{opacity:.35; pointer-events:none}
+
+  .dots{display:flex; gap:10px}
+  .dot{
+    width:8px; height:8px; border-radius:999px;
+    background:#ffffff3a; transition:width .25s ease, background .25s ease;
+  }
+  .dot.active{width:28px; background:#fff}
+</style>
+</head>
+<body>
+  <div class="wrapper">
+    <div class="slides" id="slides">
+      <!-- Slide 1 -->
+      <section class="slide">
+        <div class="content">
+          <p class="kicker">✨ Olá, <span id="nome-usr">bem-vinde</span></p>
+          <h1 class="title">Bem-vindo ao Planex</h1>
+          <p class="desc">Organize seu dia com leveza. Visual limpo, marcadores bonitos e produtividade de verdade.</p>
+          <span class="pill">Seu overview elegante fica aqui ✨</span>
+        </div>
+      </section>
+
+      <!-- Slide 2 -->
+      <section class="slide">
+        <div class="content">
+          <h2 class="title">Categorias & Emojis</h2>
+          <p class="desc">Monte do seu jeito: cores personalizadas e até um toque extra com emojis — mais visual, mais rápido.</p>
+          <span class="pill">Tudo com zero esforço 🎨</span>
+        </div>
+      </section>
+
+      <!-- Slide 3 -->
+      <section class="slide">
+        <div class="content">
+          <h2 class="title">Tudo no tempo certo</h2>
+          <p class="desc">Defina horários e receba lembretes no momento certo. Menos stress, mais foco.</p>
+          <span class="pill">Fluxo suave ⏰</span>
+        </div>
+      </section>
+
+      <!-- Slide 4 -->
+      <section class="slide">
+        <div class="content">
+          <h2 class="title">Pronto para começar?</h2>
+          <p class="desc">Vamos te levar para sua área de tarefas e começar essa jornada de organização.</p>
+          <button onclick="irParaIndex()" class="pill" style="cursor:pointer;">Ir para o Planex 🚀</button>
+        </div>
+      </section>
+    </div>
+
+    <!-- Controles -->
+    <div class="controls">
+      <button id="prev" class="arrow" aria-label="Anterior">⟵</button>
+      <div class="dots" id="dots"></div>
+      <button id="next" class="arrow" aria-label="Próximo">⟶</button>
+    </div>
+  </div>
+
+  <!-- Firebase -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+    import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+    import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyA90elOZbg0ASt_AE_zNCAg_41jmfCNtxo",
+      authDomain: "planex-93994.firebaseapp.com",
+      projectId: "planex-93994",
+      storageBucket: "planex-93994.firebasestorage.app",
+      messagingSenderId: "909835593541",
+      appId: "1:909835593541:web:208a60d8f79b60b357402c",
+      measurementId: "G-DE98FRTPK7"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    /* Slides */
+    const slidesEl = document.getElementById('slides');
+    const slideCount = 4;
+    let idx = 0;
+
+    const dotsEl = document.getElementById('dots');
+    for (let i = 0; i < slideCount; i++) {
+      const d = document.createElement('div');
+      d.className = 'dot' + (i === 0 ? ' active' : '');
+      d.addEventListener('click', ()=> goTo(i));
+      dotsEl.appendChild(d);
+    }
+
+    const prev = document.getElementById('prev');
+    const next = document.getElementById('next');
+    prev.onclick = ()=> goTo(Math.max(0, idx-1));
+    next.onclick = ()=> goTo(Math.min(slideCount-1, idx+1));
+
+    function goTo(i){
+      idx = i;
+      slidesEl.style.transform = `translateX(-${idx*100}vw)`;
+      [...dotsEl.children].forEach((d,k)=> d.classList.toggle('active', k===idx));
+      prev.toggleAttribute('disabled', idx===0);
+      next.toggleAttribute('disabled', idx===slideCount-1);
+      document.querySelectorAll('.content').forEach((c,k)=> c.classList.toggle('show', k===idx));
+    }
+
+    window.addEventListener('load', ()=> goTo(0));
+
+    /* Nome do usuário */
+    const nomeEl = document.getElementById('nome-usr');
+    async function preencherNome(user){
+      try{
+        const snap = await getDoc(doc(db, "users", user.uid));
+        if (snap.exists()){
+          const data = snap.data();
+          nomeEl.textContent = data.username || data.nome || user.displayName || user.email?.split('@')[0];
+          return;
+        }
+      }catch{}
+      nomeEl.textContent = localStorage.getItem('username') || user?.displayName || user?.email?.split('@')[0] || 'você';
+    }
+    onAuthStateChanged(auth, (user)=>{
+      if (user) preencherNome(user);
+      else nomeEl.textContent = localStorage.getItem('username') || 'você';
+    });
+
+    /* Botão final */
+    window.irParaIndex = function(){
+      window.location.href = "index.html";
+    }
+  </script>
+</body>
+</html>
